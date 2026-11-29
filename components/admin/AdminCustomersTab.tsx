@@ -3,37 +3,23 @@
 import React, { useState } from "react";
 import {
   Search,
-  Eye,
-  Mail,
-  Phone,
   MapPin,
-  ShoppingBag,
-  Calendar,
-  Shield,
-  User,
-  X,
-  CreditCard,
 } from "lucide-react";
-import { CustomerRecord, OrderRecord } from "@/types";
-import { formatINR } from "@/data/content";
+import { CustomerRecord } from "@/types";
 import { apiGetAdminCustomerDetail } from "@/lib/api";
 
 interface AdminCustomersTabProps {
   customers: CustomerRecord[];
   isLoading: boolean;
   onRefresh: () => void;
-  onSelectOrder?: (order: OrderRecord) => void;
 }
 
 export function AdminCustomersTab({
   customers,
   isLoading,
-  onRefresh,
-  onSelectOrder,
 }: AdminCustomersTabProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerRecord | null>(null);
-  const [customerOrders, setCustomerOrders] = useState<OrderRecord[]>([]);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
 
   const handleOpenCustomer = async (cust: CustomerRecord) => {
@@ -41,10 +27,8 @@ export function AdminCustomersTab({
     setIsLoadingDetail(true);
     const res = await apiGetAdminCustomerDetail(cust.id);
     setIsLoadingDetail(false);
-    if (res.success && Array.isArray(res.orders)) {
-      setCustomerOrders(res.orders);
-    } else {
-      setCustomerOrders([]);
+    if (res.success && res.data) {
+      setSelectedCustomer(res.data);
     }
   };
 
@@ -67,7 +51,7 @@ export function AdminCustomersTab({
           Registered Client Atelier Accounts
         </h2>
         <p className="text-xs text-[#5A5752] font-light">
-          Review client contact dossiers, saved shipping coordinates, and cumulative purchase history.
+          Review client contact dossiers and saved location details.
         </p>
       </div>
 
@@ -92,15 +76,13 @@ export function AdminCustomersTab({
               <th className="py-3 px-4">Phone / WhatsApp</th>
               <th className="py-3 px-4">Primary City</th>
               <th className="py-3 px-4">Registration</th>
-              <th className="py-3 px-4 text-center">Acquisitions</th>
-              <th className="py-3 px-4 text-right">Cumulative Value</th>
               <th className="py-3 px-4 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#ECE7DF]">
             {filteredCustomers.length === 0 ? (
               <tr>
-                <td colSpan={7} className="py-12 text-center text-[#8C877E] text-xs">
+                <td colSpan={5} className="py-12 text-center text-[#8C877E] text-xs">
                   {isLoading ? "Loading customer directory..." : "No registered customers found."}
                 </td>
               </tr>
@@ -137,14 +119,6 @@ export function AdminCustomersTab({
                       month: "short",
                       year: "numeric",
                     })}
-                  </td>
-                  <td className="py-3.5 px-4 text-center font-mono">
-                    <span className="px-2 py-0.5 bg-[#FAF8F5] border border-[#ECE7DF] text-[#171615]">
-                      {cust.order_count || 0}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 text-right font-semibold text-[#171615] font-sans">
-                    {formatINR(cust.total_spent || 0)}
                   </td>
                   <td className="py-3.5 px-4 text-right">
                     <button
@@ -206,9 +180,9 @@ export function AdminCustomersTab({
                   </p>
                 </div>
                 <div>
-                  <span className="text-[10px] uppercase tracking-wider text-[#8C877E]">Cumulative Volume</span>
-                  <p className="font-semibold text-emerald-800 pt-0.5 font-sans">
-                    {formatINR(selectedCustomer.total_spent || 0)}
+                  <span className="text-[10px] uppercase tracking-wider text-[#8C877E]">Account Status</span>
+                  <p className="font-medium text-[#171615] pt-0.5">
+                    {selectedCustomer.is_staff ? "Studio Staff" : "Client Account"}
                   </p>
                 </div>
               </div>
@@ -217,9 +191,11 @@ export function AdminCustomersTab({
               <div className="p-4 bg-white border border-[#ECE7DF] space-y-1.5">
                 <p className="text-[10px] uppercase tracking-widest text-[#8C877E] font-medium flex items-center gap-1">
                   <MapPin className="w-3 h-3 text-[#8C877E]" />
-                  <span>Default Shipping Destination</span>
+                  <span>Saved Address</span>
                 </p>
-                {selectedCustomer.delivery_address ? (
+                {isLoadingDetail ? (
+                  <p className="py-2 text-[#8C877E]">Refreshing client details...</p>
+                ) : selectedCustomer.delivery_address ? (
                   <>
                     <p className="text-[#171615] font-light leading-relaxed">
                       {selectedCustomer.delivery_address}
@@ -229,42 +205,7 @@ export function AdminCustomersTab({
                     </p>
                   </>
                 ) : (
-                  <p className="text-[#8C877E] italic">No default delivery address configured by customer.</p>
-                )}
-              </div>
-
-              {/* Customer Order History */}
-              <div className="p-4 bg-white border border-[#ECE7DF] space-y-3">
-                <div className="flex items-center justify-between border-b border-[#ECE7DF] pb-2">
-                  <p className="text-[10px] uppercase tracking-widest text-[#8C877E] font-medium">
-                    Acquisition Order History ({customerOrders.length})
-                  </p>
-                  <span className="text-[10px] text-[#8C877E]">Direct client purchases</span>
-                </div>
-
-                {isLoadingDetail ? (
-                  <p className="py-4 text-center text-[#8C877E]">Loading client order history...</p>
-                ) : customerOrders.length === 0 ? (
-                  <p className="py-4 text-center text-[#8C877E]">No orders placed by this customer yet.</p>
-                ) : (
-                  <div className="divide-y divide-[#ECE7DF] max-h-48 overflow-y-auto">
-                    {customerOrders.map((ord) => (
-                      <div key={ord.id} className="py-2.5 flex items-center justify-between">
-                        <div>
-                          <p className="font-mono font-medium text-[#171615]">{ord.order_number}</p>
-                          <p className="text-[11px] text-[#5A5752]">
-                            {ord.product_details?.name} (Qty: {ord.quantity})
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <p className="font-semibold text-[#171615] font-sans">{formatINR(ord.total_amount)}</p>
-                          <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 border bg-[#FAF8F5]">
-                            {ord.status}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                  <p className="text-[#8C877E] italic">No default address configured by customer.</p>
                 )}
               </div>
             </div>

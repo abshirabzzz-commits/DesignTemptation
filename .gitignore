@@ -59,3 +59,5 @@ data/enquiries*.json
 .vscode/
 pyrefly.toml
 
+# Private client project reference documents
+/project-references/

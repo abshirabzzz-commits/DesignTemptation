@@ -1,11 +1,11 @@
 import React from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowLeft, Mail, Phone, MapPin, ExternalLink, Navigation } from "lucide-react";
+import { ArrowRight, Mail, Phone, MapPin, MessageCircle } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { BRAND } from "@/data/content";
 import { ProjectEnquiryForm } from "@/components/ProjectEnquiryForm";
+import { fetchSiteSettings, buildTelHref, buildWhatsAppUrl } from "@/lib/site-settings";
 
 export const metadata: Metadata = {
   title: "Contact Atelier",
@@ -37,119 +37,143 @@ export const metadata: Metadata = {
   },
 };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const settings = await fetchSiteSettings();
+  const telHref = buildTelHref(settings.phone);
+  const whatsappHref = buildWhatsAppUrl(settings.phone);
+  const emailAddress = settings.email || BRAND.email;
+  const mapsHref = settings.maps_url || BRAND.googleMapsUrl;
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#171615]">
+    <div className="min-h-screen flex flex-col bg-[#1A110A] text-[#FAF8F5] overflow-x-clip">
       <Header />
 
-      <main className="flex-1 pt-32 pb-24">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 lg:px-12 space-y-14">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-[#8C877E] hover:text-[#171615] transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Homepage</span>
-          </Link>
+      <main className="relative flex-1 pt-24 sm:pt-28 lg:pt-32 pb-16 sm:pb-20 overflow-hidden">
+        {/* Background Warm Brown Interior Photography (100% visible, cover/center) */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 z-0 pointer-events-none"
+          style={{
+            backgroundImage: "url('/images/hero/hero-main.jpg')",
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            backgroundRepeat: "no-repeat",
+          }}
+        />
+        {/* Single Balanced Dark-Brown Scrim for Text & Glass Form Readability */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 z-0 pointer-events-none bg-gradient-to-r from-[#1A1009]/68 via-[#1D120B]/48 to-[#140D08]/62"
+        />
 
-          <div className="border-b border-[#ECE7DF] pb-8 space-y-3">
-            <p className="text-[11px] font-sans tracking-[0.25em] uppercase text-[#8C877E] font-medium">
-              Commence A Dialogue
-            </p>
-            <h1 className="font-serif text-4xl sm:text-6xl text-[#171615] font-light">
-              CONTACT THE ATELIER
-            </h1>
-            <p className="max-w-2xl text-sm sm:text-base text-[#5A5752] font-light leading-relaxed">
-              We welcome enquiries for residential, commercial, and architectural commissions across
-              Bengaluru and pan-India. Share your project brief below to initiate dialogue.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-            {/* Left: Atelier Official Location & Information */}
-            <div className="lg:col-span-5 space-y-8">
-              {/* Studio Brand & Official Address */}
-              <div className="space-y-4 p-6 bg-white border border-[#ECE7DF]">
-                <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-[#8C877E]">
-                  <MapPin className="w-4 h-4 stroke-[1.5] text-[#171615]" />
-                  <span>Official Atelier Location</span>
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 xl:gap-16 items-start">
+            {/* LEFT — Contact Information */}
+            <div className="lg:col-span-5 space-y-6">
+              <div className="space-y-3.5">
+                <div className="flex items-center gap-3">
+                  <span className="text-[11px] font-sans tracking-[0.28em] uppercase text-[#D4B58E] font-medium">
+                    GET IN TOUCH
+                  </span>
+                  <span className="w-16 h-[1px] bg-gradient-to-r from-[#D4B58E]/60 to-transparent" aria-hidden="true" />
                 </div>
 
-                <div className="space-y-1">
-                  <h2 className="font-sans text-sm font-semibold tracking-[0.16em] uppercase text-[#171615]">
-                    {BRAND.name}
-                  </h2>
-                  <p className="text-[11px] tracking-[0.18em] uppercase text-[#8C877E]">
-                    {BRAND.tagline}
-                  </p>
-                </div>
+                <h1 className="font-serif text-[34px] sm:text-[42px] lg:text-[44px] xl:text-[48px] font-light text-[#FAF8F5] leading-[1.1] tracking-tight max-w-md">
+                  Let&apos;s Create Something{" "}
+                  <span className="text-[#D4B58E]">Beautiful</span>{" "}
+                  <span className="whitespace-nowrap">Together</span>
+                </h1>
 
-                <address className="not-italic text-sm text-[#32302D] font-light leading-relaxed border-t border-[#ECE7DF] pt-3 space-y-0.5">
-                  <p className="font-normal text-[#171615]">101, Halasahalli Rd,</p>
-                  <p>Kavery Nagar,</p>
-                  <p>Bengaluru,</p>
-                  <p>Karnataka 560087,</p>
-                  <p>India</p>
-                </address>
-
-                {/* Google Maps Actions */}
-                <div className="pt-3 border-t border-[#ECE7DF] flex flex-col sm:flex-row gap-2.5">
-                  <a
-                    href={BRAND.googleMapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-primary group !px-4 !text-[11px]"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    <span>View on Google Maps</span>
-                  </a>
-                  <a
-                    href={BRAND.googleMapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-secondary group !px-4 !text-[11px]"
-                  >
-                    <Navigation className="w-3.5 h-3.5" />
-                    <span>Get Directions</span>
-                  </a>
-                </div>
-              </div>
-
-              {/* Direct Inquiries */}
-              <div className="space-y-4 p-6 bg-white border border-[#ECE7DF]">
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-[#8C877E]">
-                    <Mail className="w-4 h-4 stroke-[1.5]" />
-                    <span>Direct Inquiries</span>
-                  </div>
-                  <p className="text-sm text-[#171615]">
-                    <a href={`mailto:${BRAND.email}`} className="editorial-link">
-                      {BRAND.email}
-                    </a>
-                  </p>
-                </div>
-
-                <div className="space-y-2 border-t border-[#ECE7DF] pt-3">
-                  <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-[#8C877E]">
-                    <Phone className="w-4 h-4 stroke-[1.5]" />
-                    <span>Telephone & WhatsApp</span>
-                  </div>
-                  <p className="text-sm text-[#5A5752]">{BRAND.phone}</p>
-                </div>
-              </div>
-
-              {/* Consultation Note */}
-              <div className="p-6 bg-[#F4F1EA] border border-[#ECE7DF] space-y-3">
-                <h3 className="font-serif text-lg text-[#171615]">Commissioning Notes</h3>
-                <p className="text-xs text-[#5A5752] font-light leading-relaxed">
-                  We undertake comprehensive architectural, interior, and turnkey residential
-                  projects. For immediate consultation, feel free to submit the project brief or reach
-                  out directly.
+                <p className="text-[14.5px] sm:text-[15px] text-[#DFD9CF]/85 font-light leading-relaxed max-w-md">
+                  Have a project in mind? We&apos;d love to hear from you. Get in touch with our
+                  team for expert advice and personalized solutions.
                 </p>
+              </div>
+
+              {/* Contact Rows with Minimal Gold Icons */}
+              <div className="space-y-3.5">
+                {/* Phone */}
+                <a
+                  href={telHref}
+                  className="group flex items-center gap-4 min-h-[44px] text-left transition-colors"
+                >
+                  <div className="w-10 h-10 rounded-full border border-[#D4B58E]/40 bg-[#1B1612]/70 flex items-center justify-center shrink-0 text-[#D4B58E] group-hover:border-[#D4B58E] group-hover:bg-[#D4B58E]/15 transition-colors">
+                    <Phone className="w-4 h-4 stroke-[1.6]" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-[#FAF8F5] group-hover:text-[#D4B58E] transition-colors leading-snug">
+                      {settings.phone}
+                    </p>
+                    <p className="text-xs text-[#9E9388] font-light leading-snug mt-0.5">Call Us</p>
+                  </div>
+                </a>
+
+                {/* WhatsApp */}
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-center gap-4 min-h-[44px] text-left transition-colors"
+                >
+                  <div className="w-10 h-10 rounded-full border border-[#D4B58E]/40 bg-[#1B1612]/70 flex items-center justify-center shrink-0 text-[#D4B58E] group-hover:border-[#D4B58E] group-hover:bg-[#D4B58E]/15 transition-colors">
+                    <MessageCircle className="w-4 h-4 stroke-[1.6]" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-[#FAF8F5] group-hover:text-[#D4B58E] transition-colors leading-snug">
+                      Chat on WhatsApp ({settings.phone})
+                    </p>
+                    <p className="text-xs text-[#9E9388] font-light leading-snug mt-0.5">Quick Response</p>
+                  </div>
+                </a>
+
+                {/* Email */}
+                <a
+                  href={`mailto:${emailAddress}`}
+                  className="group flex items-center gap-4 min-h-[44px] text-left transition-colors"
+                >
+                  <div className="w-10 h-10 rounded-full border border-[#D4B58E]/40 bg-[#1B1612]/70 flex items-center justify-center shrink-0 text-[#D4B58E] group-hover:border-[#D4B58E] group-hover:bg-[#D4B58E]/15 transition-colors">
+                    <Mail className="w-4 h-4 stroke-[1.6]" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-[#FAF8F5] group-hover:text-[#D4B58E] transition-colors break-all leading-snug">
+                      {emailAddress}
+                    </p>
+                    <p className="text-xs text-[#9E9388] font-light leading-snug mt-0.5">Drop us an Email</p>
+                  </div>
+                </a>
+
+                {/* Studio Location */}
+                <div className="flex items-center gap-4 min-h-[44px]">
+                  <div className="w-10 h-10 rounded-full border border-[#D4B58E]/40 bg-[#1B1612]/70 flex items-center justify-center shrink-0 text-[#D4B58E]">
+                    <MapPin className="w-4 h-4 stroke-[1.6]" aria-hidden="true" />
+                  </div>
+                  <address className="not-italic min-w-0">
+                    <p className="text-sm font-medium text-[#FAF8F5] leading-snug">
+                      {settings.address_line1}
+                    </p>
+                    <p className="text-xs text-[#9E9388] font-light leading-snug mt-0.5">
+                      {settings.city}, {settings.state} {settings.postal_code},{" "}
+                      {settings.country} &bull; Visit Our Studio
+                    </p>
+                  </address>
+                </div>
+              </div>
+
+              {/* Outlined Google Maps CTA */}
+              <div className="pt-1">
+                <a
+                  href={mapsHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group inline-flex items-center justify-center gap-2.5 h-11 px-6 rounded-full border border-[#D4B58E]/65 hover:bg-[#D4B58E] text-[#FAF8F5] hover:text-[#171615] font-sans text-xs font-medium tracking-[0.06em] transition-all duration-300 shadow-[0_4px_20px_rgba(0,0,0,0.3)]"
+                >
+                  <span>Find Us on Google Maps</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#D4B58E] group-hover:text-[#171615] transition-all duration-200 group-hover:translate-x-1" />
+                </a>
               </div>
             </div>
 
-            {/* Right: Functional Project Enquiry Form */}
+            {/* RIGHT — Glassmorphism Enquiry Form */}
             <div className="lg:col-span-7">
               <ProjectEnquiryForm />
             </div>

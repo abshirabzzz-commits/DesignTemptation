@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sendEnquiryEmail, EnquiryEmailPayload } from "@/lib/email";
+import { getDjangoBaseUrl } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
@@ -7,16 +8,21 @@ export const dynamic = "force-dynamic";
  * Valid allowed selection values matching domain entities
  */
 const VALID_PROJECT_TYPES = [
-  "Interior Design",
+  "Residential Interior",
+  "Commercial Interior",
   "Architecture",
   "Turnkey Execution",
+  "Complete Home Design",
+  "Interior Design",
   "Other",
 ];
 
 const VALID_PROPERTY_TYPES = [
   "Apartment",
+  "Independent House / Villa",
   "Villa",
   "Office",
+  "Commercial Space",
   "Shop",
   "Other",
 ];
@@ -32,21 +38,34 @@ function validateAndSanitize(
   file: File | null
 ): {
   isValid: boolean;
+  isEstimateRequest: boolean;
   errors: Record<string, string[]>;
   sanitized: {
     fullName: string;
     email: string;
     phone: string;
     projectType: string;
-    propertyType: string;
+    propertyType?: string;
     projectLocation: string;
     projectArea?: string;
     budgetRange?: string;
-    requirements: string;
+    servicesRequired?: string;
+    requirements?: string;
+    source?: string;
   };
 } {
   const errors: Record<string, string[]> = {};
-  const sanitized: Partial<EnquiryEmailPayload> = {};
+  const rawSource = (fields.source || "").trim().toLowerCase();
+  const isEstimateRequest = rawSource === "estimate_request";
+  const allowedSources = new Set(["estimate_request", "contact_page", "enquiry_modal", "website", "other"]);
+  const normalizedSource = rawSource
+    ? allowedSources.has(rawSource)
+      ? rawSource
+      : "other"
+    : "website";
+  const sanitized: Partial<EnquiryEmailPayload> = {
+    source: normalizedSource,
+  };
 
   // 1. Full Name
   const fullName = (fields.full_name || "").trim();
@@ -72,7 +91,25 @@ function validateAndSanitize(
   const rawPhone = (fields.phone || "").trim();
   const digits = rawPhone.replace(/\D/g, "");
   if (!rawPhone) {
-    errors.phone = ["Phone / WhatsApp number is required."];
+    errors.phone = [
+      isEstimateRequest
+        ? "Phone number is required."
+        : "Phone / WhatsApp number is required.",
+    ];
+  } else if (isEstimateRequest) {
+    let indianDigits = digits;
+    if (indianDigits.length === 11 && indianDigits.startsWith("0")) {
+      indianDigits = indianDigits.slice(1);
+    } else if (indianDigits.length === 12 && indianDigits.startsWith("91")) {
+      indianDigits = indianDigits.slice(2);
+    }
+    if (!/^[6-9]\d{9}$/.test(indianDigits)) {
+      errors.phone = [
+        "Please enter a valid 10-digit Indian mobile number (starting with 6–9).",
+      ];
+    } else {
+      sanitized.phone = rawPhone;
+    }
   } else if (digits.length < 10 || digits.length > 15) {
     errors.phone = [
       "Please enter a valid 10–15 digit phone or WhatsApp number.",
@@ -89,11 +126,15 @@ function validateAndSanitize(
     sanitized.projectType = projectType;
   }
 
-  // 5. Property Type
+  // 5. Property Type (optional for estimate requests)
   const propertyType = (fields.property_type || "").trim();
-  if (!propertyType || !VALID_PROPERTY_TYPES.includes(propertyType)) {
-    errors.property_type = ["Please select a valid property type."];
-  } else {
+  if (!isEstimateRequest) {
+    if (!propertyType || !VALID_PROPERTY_TYPES.includes(propertyType)) {
+      errors.property_type = ["Please select a valid property type."];
+    } else {
+      sanitized.propertyType = propertyType;
+    }
+  } else if (propertyType && VALID_PROPERTY_TYPES.includes(propertyType)) {
     sanitized.propertyType = propertyType;
   }
 
@@ -111,7 +152,9 @@ function validateAndSanitize(
   if (fields.project_area && fields.project_area.trim()) {
     const area = fields.project_area.trim();
     const num = parseFloat(area);
-    if (!isNaN(num) && num > 0) {
+    if (isNaN(num) || num <= 0) {
+      errors.project_area = ["Please enter a valid positive project area (sq.ft.)."];
+    } else {
       sanitized.projectArea = area;
     }
   }
@@ -121,17 +164,28 @@ function validateAndSanitize(
     sanitized.budgetRange = fields.budget_range.trim();
   }
 
-  // 9. Requirements / Scope
+  // 8b. Optional Services Required (from multi-step estimate form)
+  if (fields.services_required && fields.services_required.trim()) {
+    sanitized.servicesRequired = fields.services_required.trim();
+  }
+
+  // 9. Requirements / Scope (optional for estimate requests)
   const requirements = (fields.requirements || "").trim();
-  if (!requirements) {
-    errors.requirements = ["Please describe your project requirements."];
-  } else if (requirements.length < 10) {
-    errors.requirements = [
-      "Please provide at least 10 characters describing your project.",
-    ];
+  if (!isEstimateRequest) {
+    if (!requirements) {
+      errors.requirements = ["Please describe your project requirements."];
+    } else if (requirements.length < 10) {
+      errors.requirements = [
+        "Please provide at least 10 characters describing your project.",
+      ];
+    } else if (requirements.length > 5000) {
+      errors.requirements = ["Requirements cannot exceed 5000 characters."];
+    } else {
+      sanitized.requirements = requirements;
+    }
   } else if (requirements.length > 5000) {
-    errors.requirements = ["Requirements cannot exceed 5000 characters."];
-  } else {
+    errors.requirements = ["Additional requirements cannot exceed 5000 characters."];
+  } else if (requirements) {
     sanitized.requirements = requirements;
   }
 
@@ -152,17 +206,20 @@ function validateAndSanitize(
 
   return {
     isValid: Object.keys(errors).length === 0,
+    isEstimateRequest,
     errors,
     sanitized: sanitized as {
       fullName: string;
       email: string;
       phone: string;
       projectType: string;
-      propertyType: string;
+      propertyType?: string;
       projectLocation: string;
       projectArea?: string;
       budgetRange?: string;
-      requirements: string;
+      servicesRequired?: string;
+      requirements?: string;
+      source?: string;
     },
   };
 }
@@ -261,8 +318,11 @@ export async function POST(request: NextRequest) {
       attachment: emailAttachment,
     };
 
-    // 3. Database persistence forwarding (if Django backend is configured)
-    const djangoApiUrl = process.env.DJANGO_API_URL;
+    // 3. Database persistence forwarding (Django backend)
+    const djangoApiUrl =
+      process.env.DJANGO_API_URL || `${getDjangoBaseUrl()}/api/enquiries/`;
+
+    let djangoSaved = false;
     if (djangoApiUrl) {
       try {
         const outgoingFormData = new FormData();
@@ -270,7 +330,9 @@ export async function POST(request: NextRequest) {
         outgoingFormData.append("email", validation.sanitized.email);
         outgoingFormData.append("phone", validation.sanitized.phone);
         outgoingFormData.append("project_type", validation.sanitized.projectType);
-        outgoingFormData.append("property_type", validation.sanitized.propertyType);
+        if (validation.sanitized.propertyType) {
+          outgoingFormData.append("property_type", validation.sanitized.propertyType);
+        }
         outgoingFormData.append("project_location", validation.sanitized.projectLocation);
         if (validation.sanitized.projectArea) {
           outgoingFormData.append("project_area", validation.sanitized.projectArea);
@@ -278,7 +340,12 @@ export async function POST(request: NextRequest) {
         if (validation.sanitized.budgetRange) {
           outgoingFormData.append("budget_range", validation.sanitized.budgetRange);
         }
-        outgoingFormData.append("requirements", validation.sanitized.requirements);
+        if (validation.sanitized.requirements) {
+          outgoingFormData.append("requirements", validation.sanitized.requirements);
+        }
+        if (validation.sanitized.source) {
+          outgoingFormData.append("source", validation.sanitized.source);
+        }
         if (attachedFile) {
           outgoingFormData.append("reference_images", attachedFile, attachedFile.name);
         }
@@ -286,16 +353,43 @@ export async function POST(request: NextRequest) {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 5000);
 
-        await fetch(djangoApiUrl, {
+        const djangoRes = await fetch(djangoApiUrl, {
           method: "POST",
           body: outgoingFormData,
           signal: controller.signal,
         });
         clearTimeout(timeoutId);
+
+        if (djangoRes.ok) {
+          djangoSaved = true;
+        } else if (djangoRes.status === 400 && validation.isEstimateRequest) {
+          const djangoData = await djangoRes.json().catch(() => null);
+          return NextResponse.json(
+            {
+              success: false,
+              errors: djangoData?.errors,
+              message:
+                djangoData?.message ||
+                "Validation failed. Please check the provided information.",
+            },
+            { status: 400 }
+          );
+        }
       } catch {
         // Django connection error or timeout: log failure class only, do not expose PII
         console.error("Django persistence proxy unavailable");
       }
+    }
+
+    if (validation.isEstimateRequest && !djangoSaved) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "Unable to save your estimate request right now. Please try again shortly or contact enquiries@designtemptation.com.",
+        },
+        { status: 503 }
+      );
     }
 
     // 4. Primary Delivery: Dispatch via Resend SDK
@@ -305,15 +399,33 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           success: true,
-          message:
-            "Thank you for contacting DESIGN TEMPTATION. Your project enquiry has been received. Our team will review your requirements and get back to you.",
+          savedToDatabase: djangoSaved,
+          emailSent: true,
+          message: validation.isEstimateRequest
+            ? "Your estimate request has been successfully submitted. Our team will review your requirements and contact you soon to discuss your project."
+            : "Thank you for contacting DESIGN TEMPTATION. Your project enquiry has been received. Our team will review your requirements and get back to you.",
         },
         { status: 201 }
       );
     }
 
-    // 5. Handle missing configuration or provider delivery rejection
-    // NEVER claim success when delivery did not occur
+    // If saved in Django database but email delivery failed, acknowledge receipt honestly
+    if (djangoSaved) {
+      return NextResponse.json(
+        {
+          success: true,
+          savedToDatabase: true,
+          emailSent: false,
+          deliveryAlert: "EMAIL_DELAYED",
+          message:
+            "Your request has been received and saved, though our email notification is currently delayed. Our team will review your submission and contact you soon.",
+        },
+        { status: 201 }
+      );
+    }
+
+    // 5. Handle missing configuration or provider delivery rejection when DB save also did not occur
+    // NEVER claim success when neither storage nor email delivery succeeded
     if (emailResult.error === "MISSING_CONFIGURATION") {
       return NextResponse.json(
         {

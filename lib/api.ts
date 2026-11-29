@@ -1,5 +1,4 @@
-import { AuthUser, CartItem, WishlistItem, OrderRecord } from "@/types";
-import { PRODUCTS } from "@/data/content";
+import { AuthUser } from "@/types";
 
 export function getDjangoBaseUrl(): string {
   // 1. If explicit environment variable is defined, normalize it
@@ -41,17 +40,13 @@ export function getDjangoBaseUrl(): string {
 }
 
 export function getStoredToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem("dt_auth_token");
+  return null;
 }
 
-export function setStoredToken(token: string | null) {
+export function setStoredToken(_token: string | null) {
   if (typeof window === "undefined") return;
-  if (token) {
-    localStorage.setItem("dt_auth_token", token);
-  } else {
-    localStorage.removeItem("dt_auth_token");
-  }
+  // Clean up any legacy client-side token so bearer tokens live only in HttpOnly cookies
+  localStorage.removeItem("dt_auth_token");
 }
 
 /**
@@ -82,21 +77,16 @@ export async function apiSyncSession(token: string | null): Promise<boolean> {
 
 export async function apiFetch<T = any>(
   endpoint: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  useSameOriginProxy = false
 ): Promise<{ success: boolean; data?: T; message?: string; errors?: any; [key: string]: any }> {
-  const token = getStoredToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...(options.headers as Record<string, string> || {}),
   };
 
-  if (token && !headers["Authorization"]) {
-    headers["Authorization"] = `Token ${token}`;
-  }
-
-  const baseUrl = getDjangoBaseUrl();
   const cleanEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
-  const url = `${baseUrl}${cleanEndpoint}`;
+  const url = useSameOriginProxy ? cleanEndpoint : `${getDjangoBaseUrl()}${cleanEndpoint}`;
 
   try {
     const res = await fetch(url, {
@@ -169,13 +159,13 @@ export async function apiGoogleAuth(credential: string) {
 }
 
 export async function apiLogout() {
-  return apiFetch(`/api/auth/logout/`, {
+  return apiFetch(`/api/auth/proxy/logout/`, {
     method: "POST",
-  });
+  }, true);
 }
 
 export async function apiGetMe() {
-  return apiFetch<{ user: AuthUser }>(`/api/auth/me/`);
+  return apiFetch<{ user: AuthUser }>(`/api/auth/proxy/me/`, {}, true);
 }
 
 export async function apiUpdateProfile(payload: {
@@ -187,10 +177,10 @@ export async function apiUpdateProfile(payload: {
   state?: string;
   postal_code?: string;
 }) {
-  return apiFetch<{ user: AuthUser }>(`/api/auth/profile/`, {
+  return apiFetch<{ user: AuthUser }>(`/api/auth/proxy/profile/`, {
     method: "PATCH",
     body: JSON.stringify(payload),
-  });
+  }, true);
 }
 
 export async function apiRequestPasswordReset(email: string) {
@@ -207,180 +197,15 @@ export async function apiConfirmPasswordReset(payload: { uid: string; token: str
   });
 }
 
-// ---------------------------------------------------------------------------
-// Cart API Calls & Guest Cart Persistence
-// ---------------------------------------------------------------------------
-const GUEST_CART_KEY = "dt_guest_cart";
-
-interface LocalGuestItem {
-  id: number;
-  product_slug: string;
-  quantity: number;
-}
-
-export function getGuestCart(): LocalGuestItem[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(GUEST_CART_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function setGuestCart(items: LocalGuestItem[]) {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(GUEST_CART_KEY, JSON.stringify(items));
-}
-
-export function clearGuestCart() {
-  if (typeof window === "undefined") return;
-  localStorage.removeItem(GUEST_CART_KEY);
-}
-
-export async function syncGuestCartToServer() {
-  const token = getStoredToken();
-  if (!token) return;
-
-  const guestItems = getGuestCart();
-  if (!guestItems || guestItems.length === 0) return;
-
-  for (const item of guestItems) {
-    try {
-      await apiFetch(`/api/cart/`, {
-        method: "POST",
-        body: JSON.stringify({ product_slug: item.product_slug, quantity: item.quantity }),
-      });
-    } catch {
-      // Continue syncing remaining items
-    }
-  }
-  clearGuestCart();
-}
-
-export async function apiGetCart() {
-  const token = getStoredToken();
-  if (!token) {
-    return {
-      success: true,
-      count: 0,
-      total_items: 0,
-      total_amount: 0,
-      currency: "INR",
-      items: [],
-    };
-  }
-
-  return apiFetch<{
-    count: number;
-    total_items: number;
-    total_amount: number;
-    currency: string;
-    items: CartItem[];
-  }>(`/api/cart/`);
-}
-
-export async function apiAddToCart(productSlug: string, quantity: number = 1) {
-  const token = getStoredToken();
-  if (!token) {
-    return {
-      success: false,
-      message: "Please sign in to add items to your cart.",
-    };
-  }
-
-  return apiFetch<{ data: CartItem }>(`/api/cart/`, {
-    method: "POST",
-    body: JSON.stringify({ product_slug: productSlug, quantity }),
-  });
-}
-
-export async function apiUpdateCartItem(itemId: number, quantity: number) {
-  const token = getStoredToken();
-  if (!token) {
-    return { success: false, message: "Please sign in to update cart items." };
-  }
-
-  return apiFetch<{ data: CartItem }>(`/api/cart/${itemId}/`, {
-    method: "PATCH",
-    body: JSON.stringify({ quantity }),
-  });
-}
-
-export async function apiRemoveCartItem(itemId: number) {
-  const token = getStoredToken();
-  if (!token) {
-    return { success: false, message: "Please sign in to remove cart items." };
-  }
-
-  return apiFetch(`/api/cart/${itemId}/`, {
-    method: "DELETE",
-  });
-}
-
-export async function apiClearCart() {
-  const token = getStoredToken();
-  if (!token) {
-    clearGuestCart();
-    return { success: true };
-  }
-
-  return apiFetch(`/api/cart/clear/`, {
-    method: "POST",
-  });
-}
-
-// ---------------------------------------------------------------------------
-// Wishlist API Calls
-// ---------------------------------------------------------------------------
-export async function apiGetWishlist() {
-  return apiFetch<WishlistItem[]>(`/api/wishlist/`);
-}
-
-export async function apiToggleWishlist(productSlug: string) {
-  return apiFetch<{ in_wishlist: boolean; message: string }>(`/api/wishlist/toggle/`, {
-    method: "POST",
-    body: JSON.stringify({ product_slug: productSlug }),
-  });
-}
-
-export async function apiRemoveWishlistItem(itemId: number) {
-  return apiFetch(`/api/wishlist/${itemId}/`, {
-    method: "DELETE",
-  });
-}
-
-// ---------------------------------------------------------------------------
-// Orders API Calls
-// ---------------------------------------------------------------------------
-export async function apiGetMyOrders() {
-  return apiFetch<{ count: number; data: OrderRecord[] }>(`/api/orders/my-orders/`);
-}
-
-export async function apiGetAdminOrders(params: { status?: string; search?: string } = {}) {
-  const query = new URLSearchParams();
-  if (params.status && params.status !== "All") query.set("status", params.status);
-  if (params.search) query.set("search", params.search);
-  const qStr = query.toString();
-  return apiFetch<OrderRecord[]>(`/api/orders/${qStr ? `?${qStr}` : ""}`);
-}
-
-export async function apiUpdateOrderStatus(orderId: number, newStatus: string) {
-  return apiFetch<OrderRecord>(`/api/orders/${orderId}/`, {
-    method: "PATCH",
-    body: JSON.stringify({ status: newStatus }),
-  });
-}
-
 export async function apiGetAdminEnquiries() {
-  return apiFetch<any[]>(`/api/enquiries/`);
+  return apiFetch<any[]>(`/api/admin/proxy/enquiries/`, {}, true);
 }
 
 export async function apiUpdateEnquiryStatus(enquiryId: number, newStatus: string) {
-  return apiFetch<any>(`/api/enquiries/${enquiryId}/`, {
+  return apiFetch<any>(`/api/admin/proxy/enquiries/${enquiryId}/`, {
     method: "PATCH",
     body: JSON.stringify({ status: newStatus }),
-  });
+  }, true);
 }
 
 
@@ -392,41 +217,33 @@ export async function apiGetAdminOverview() {
     success: boolean;
     stats: {
       total_projects: number;
-      total_products: number;
-      total_orders: number;
-      pending_orders: number;
       total_enquiries: number;
       pending_enquiries: number;
       total_customers: number;
-      gross_revenue: number;
+      total_active_services?: number;
+      total_reviews?: number;
+      pending_reviews?: number;
     };
-    recent_orders: OrderRecord[];
     recent_enquiries: any[];
     recent_activities: any[];
-  }>(`/api/admin/overview/`);
+  }>(`/api/admin/proxy/admin/overview/`, {}, true);
 }
 
 export async function apiGetAdminCustomers(search?: string) {
   const query = new URLSearchParams();
   if (search && search.trim()) query.set("search", search.trim());
   const qStr = query.toString();
-  return apiFetch<{ success: boolean; count: number; data: any[] }>(`/api/admin/customers/${qStr ? `?${qStr}` : ""}`);
+  return apiFetch<{ success: boolean; count: number; data: any[] }>(`/api/admin/proxy/admin/customers/${qStr ? `?${qStr}` : ""}`, {}, true);
 }
 
 export async function apiGetAdminCustomerDetail(customerId: number) {
-  return apiFetch<{ success: boolean; data: any; orders: OrderRecord[] }>(`/api/admin/customers/${customerId}/`);
-}
-
-export async function apiDeleteOrder(orderId: number) {
-  return apiFetch(`/api/orders/${orderId}/`, {
-    method: "DELETE",
-  });
+  return apiFetch<any>(`/api/admin/proxy/admin/customers/${customerId}/`, {}, true);
 }
 
 export async function apiDeleteEnquiry(enquiryId: number) {
-  return apiFetch(`/api/enquiries/${enquiryId}/`, {
+  return apiFetch(`/api/admin/proxy/enquiries/${enquiryId}/`, {
     method: "DELETE",
-  });
+  }, true);
 }
 
 // ---------------------------------------------------------------------------
@@ -437,58 +254,27 @@ export async function apiGetAdminProjects(params: { category?: string; search?: 
   if (params.category && params.category !== "All") query.set("category", params.category);
   if (params.search && params.search.trim()) query.set("search", params.search.trim());
   const qStr = query.toString();
-  return apiFetch<any[]>(`/api/projects/${qStr ? `?${qStr}` : ""}`);
+  return apiFetch<any[]>(`/api/admin/proxy/projects/${qStr ? `?${qStr}` : ""}`, {}, true);
 }
 
 export async function apiCreateProject(payload: any) {
-  return apiFetch<any>(`/api/projects/`, {
+  return apiFetch<any>(`/api/admin/proxy/projects/`, {
     method: "POST",
     body: JSON.stringify(payload),
-  });
+  }, true);
 }
 
 export async function apiUpdateProject(idOrSlug: string | number, payload: any) {
-  return apiFetch<any>(`/api/projects/${idOrSlug}/`, {
+  return apiFetch<any>(`/api/admin/proxy/projects/${idOrSlug}/`, {
     method: "PATCH",
     body: JSON.stringify(payload),
-  });
+  }, true);
 }
 
 export async function apiDeleteProject(idOrSlug: string | number) {
-  return apiFetch(`/api/projects/${idOrSlug}/`, {
+  return apiFetch(`/api/admin/proxy/projects/${idOrSlug}/`, {
     method: "DELETE",
-  });
-}
-
-// ---------------------------------------------------------------------------
-// Product Management APIs
-// ---------------------------------------------------------------------------
-export async function apiGetAdminProducts(params: { category?: string; search?: string } = {}) {
-  const query = new URLSearchParams();
-  if (params.category && params.category !== "All") query.set("category", params.category);
-  if (params.search && params.search.trim()) query.set("search", params.search.trim());
-  const qStr = query.toString();
-  return apiFetch<any[]>(`/api/products/${qStr ? `?${qStr}` : ""}`);
-}
-
-export async function apiCreateProduct(payload: any) {
-  return apiFetch<any>(`/api/products/`, {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
-}
-
-export async function apiUpdateProduct(idOrSlug: string | number, payload: any) {
-  return apiFetch<any>(`/api/products/${idOrSlug}/`, {
-    method: "PATCH",
-    body: JSON.stringify(payload),
-  });
-}
-
-export async function apiDeleteProduct(idOrSlug: string | number) {
-  return apiFetch(`/api/products/${idOrSlug}/`, {
-    method: "DELETE",
-  });
+  }, true);
 }
 
 // ---------------------------------------------------------------------------
@@ -498,66 +284,66 @@ export async function apiGetAdminReviews(params: { status?: string } = {}) {
   const query = new URLSearchParams();
   if (params.status && params.status !== "All") query.set("status", params.status.toLowerCase());
   const qStr = query.toString();
-  return apiFetch<any[]>(`/api/reviews/${qStr ? `?${qStr}` : ""}`);
+  return apiFetch<any[]>(`/api/admin/proxy/reviews/${qStr ? `?${qStr}` : ""}`, {}, true);
 }
 
 export async function apiCreateReview(payload: any) {
-  return apiFetch<any>(`/api/reviews/`, {
+  return apiFetch<any>(`/api/admin/proxy/reviews/`, {
     method: "POST",
     body: JSON.stringify(payload),
-  });
+  }, true);
 }
 
 export async function apiUpdateReview(reviewId: number, payload: any) {
-  return apiFetch<any>(`/api/reviews/${reviewId}/`, {
+  return apiFetch<any>(`/api/admin/proxy/reviews/${reviewId}/`, {
     method: "PATCH",
     body: JSON.stringify(payload),
-  });
+  }, true);
 }
 
 export async function apiToggleReviewApproval(reviewId: number) {
-  return apiFetch<{ success: boolean; is_approved: boolean; message: string }>(`/api/reviews/${reviewId}/toggle_approval/`, {
+  return apiFetch<{ success: boolean; is_approved: boolean; message: string }>(`/api/admin/proxy/reviews/${reviewId}/toggle_approval/`, {
     method: "POST",
-  });
+  }, true);
 }
 
 export async function apiToggleReviewFeatured(reviewId: number) {
-  return apiFetch<{ success: boolean; is_featured: boolean; message: string }>(`/api/reviews/${reviewId}/toggle_featured/`, {
+  return apiFetch<{ success: boolean; is_featured: boolean; message: string }>(`/api/admin/proxy/reviews/${reviewId}/toggle_featured/`, {
     method: "POST",
-  });
+  }, true);
 }
 
 export async function apiDeleteReview(reviewId: number) {
-  return apiFetch(`/api/reviews/${reviewId}/`, {
+  return apiFetch(`/api/admin/proxy/reviews/${reviewId}/`, {
     method: "DELETE",
-  });
+  }, true);
 }
 
 // ---------------------------------------------------------------------------
 // Services Management APIs
 // ---------------------------------------------------------------------------
 export async function apiGetAdminServices() {
-  return apiFetch<any[]>(`/api/services/`);
+  return apiFetch<any[]>(`/api/admin/proxy/services/`, {}, true);
 }
 
 export async function apiCreateService(payload: any) {
-  return apiFetch<any>(`/api/services/`, {
+  return apiFetch<any>(`/api/admin/proxy/services/`, {
     method: "POST",
     body: JSON.stringify(payload),
-  });
+  }, true);
 }
 
 export async function apiUpdateService(idOrSlug: string | number, payload: any) {
-  return apiFetch<any>(`/api/services/${idOrSlug}/`, {
+  return apiFetch<any>(`/api/admin/proxy/services/${idOrSlug}/`, {
     method: "PATCH",
     body: JSON.stringify(payload),
-  });
+  }, true);
 }
 
 export async function apiDeleteService(idOrSlug: string | number) {
-  return apiFetch(`/api/services/${idOrSlug}/`, {
+  return apiFetch(`/api/admin/proxy/services/${idOrSlug}/`, {
     method: "DELETE",
-  });
+  }, true);
 }
 
 // ---------------------------------------------------------------------------
@@ -568,27 +354,19 @@ export async function apiGetSiteSettings() {
 }
 
 export async function apiUpdateSiteSettings(payload: any) {
-  return apiFetch<{ success: boolean; data: any; message: string }>(`/api/settings/`, {
+  return apiFetch<{ success: boolean; data: any; message: string }>(`/api/admin/proxy/settings/`, {
     method: "PATCH",
     body: JSON.stringify(payload),
-  });
+  }, true);
 }
 
 export async function apiUploadImage(file: File): Promise<{ success: boolean; url?: string; message?: string }> {
-  const token = getStoredToken();
   const formData = new FormData();
   formData.append("file", file);
 
-  const baseUrl = getDjangoBaseUrl();
-  const headers: Record<string, string> = {};
-  if (token) {
-    headers["Authorization"] = `Token ${token}`;
-  }
-
   try {
-    const res = await fetch(`${baseUrl}/api/upload/`, {
+    const res = await fetch(`/api/admin/proxy/upload/`, {
       method: "POST",
-      headers,
       body: formData,
     });
     const data = await res.json().catch(() => ({}));

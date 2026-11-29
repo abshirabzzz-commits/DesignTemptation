@@ -4,7 +4,7 @@ class SiteSetting(models.Model):
     studio_name = models.CharField(max_length=255, default="DESIGN TEMPTATION", verbose_name="Studio Name")
     tagline = models.CharField(max_length=255, default="INTERIORS & ARCHITECTURE", verbose_name="Tagline")
     email = models.EmailField(default="enquiries@designtemptation.com", verbose_name="Inquiry Email")
-    phone = models.CharField(max_length=100, default="+91 98765 43210", blank=True, verbose_name="Phone / WhatsApp")
+    phone = models.CharField(max_length=100, default="+91 8951022421", blank=True, verbose_name="Phone / WhatsApp")
     address_line1 = models.CharField(max_length=255, default="101, Halasahalli Rd, Kavery Nagar", verbose_name="Address Line")
     city = models.CharField(max_length=100, default="Bengaluru", verbose_name="City")
     state = models.CharField(max_length=100, default="Karnataka", verbose_name="State")

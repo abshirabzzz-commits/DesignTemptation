@@ -30,6 +30,40 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
+    remotePatterns: [
+      // Verified Production Backend (Django API & Media Server)
+      {
+        protocol: "https",
+        hostname: "designtemptation.onrender.com",
+      },
+      // Verified Production Domains
+      {
+        protocol: "https",
+        hostname: "designtemptation.com",
+      },
+      {
+        protocol: "https",
+        hostname: "www.designtemptation.com",
+      },
+      // Localhost Development Hosts (Django API & Media Server)
+      {
+        protocol: "http",
+        hostname: "localhost",
+      },
+      {
+        protocol: "http",
+        hostname: "127.0.0.1",
+      },
+    ],
+  },
+  async redirects() {
+    return [
+      {
+        source: "/reviews",
+        destination: "/#reviews",
+        permanent: true,
+      },
+    ];
   },
   async headers() {
     return [

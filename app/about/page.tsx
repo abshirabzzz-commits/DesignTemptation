@@ -2,11 +2,12 @@ import React from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ExternalLink, MapPin, Compass, Layers, Sun, Scale, HeartHandshake } from "lucide-react";
+import { House, ArrowRight, ExternalLink, MapPin } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { FinalCTA } from "@/components/FinalCTA";
-import { BRAND } from "@/data/content";
+import { Reveal, RevealImage } from "@/components/ScrollReveal";
+import { BRAND, PHILOSOPHY_POINTS, PROCESS_STEPS } from "@/data/content";
 
 export const metadata: Metadata = {
   title: "About the Studio",
@@ -38,409 +39,348 @@ export const metadata: Metadata = {
   },
 };
 
+const STUDIO_STATS = [
+  { value: "100+", label: "Projects", detail: "Residential & commercial commissions delivered" },
+  { value: "5+", label: "Years", detail: "Of architectural & interior practice" },
+  { value: "50+", label: "Clients", detail: "Homeowners and businesses served" },
+  { value: "10+", label: "Design Concepts", detail: "Tailored material & spatial languages" },
+];
+
 export default function AboutPage() {
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#171615]">
-      {/* 1. Header Navigation */}
       <Header />
 
-      <main className="flex-1 pt-28 sm:pt-32 pb-20 sm:pb-28">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 space-y-20 sm:space-y-28">
-          {/* Breadcrumb / Back Link */}
-          <div>
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-[#8C877E] hover:text-[#171615] transition-colors group"
-            >
-              <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-1" />
-              <span>Back to Homepage</span>
-            </Link>
-          </div>
+      <main className="flex-1 pt-[68px] sm:pt-[72px]">
+        {/* ============================================================ */}
+        {/* 1. EDITORIAL HERO                                            */}
+        {/* ============================================================ */}
+        <section className="relative min-h-[72vh] sm:min-h-[78vh] flex items-end bg-[#12100E] text-[#FAF8F5] overflow-hidden">
+          <Image
+            src="/images/studio/studio-atelier.jpg"
+            alt="DESIGN TEMPTATION design studio atelier, material archive and spatial drawings"
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-center opacity-70"
+          />
+          <div
+            className="absolute inset-0 bg-gradient-to-t from-[#12100E] via-[#12100E]/55 to-[#12100E]/45"
+            aria-hidden="true"
+          />
 
-          {/* ============================================================ */}
-          {/* 1. STUDIO INTRODUCTION                                       */}
-          {/* ============================================================ */}
-          <section className="space-y-12">
-            <div className="border-b border-[#ECE7DF] pb-8 space-y-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#171615] text-[#FAF8F5] text-[11px] tracking-[0.25em] uppercase font-medium">
-                <span>The Atelier Story</span>
-              </div>
-              <div className="space-y-1">
-                <h1 className="font-serif text-4xl sm:text-6xl lg:text-7xl text-[#171615] font-light leading-[1.08] tracking-tight">
-                  DESIGN TEMPTATION
-                </h1>
-                <p className="font-sans text-xs sm:text-sm tracking-[0.24em] uppercase text-[#8C877E] pt-1">
-                  INTERIORS & ARCHITECTURE
+          <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 py-14 sm:py-20 lg:py-24 space-y-6">
+            <div className="flex items-center justify-start">
+              <Link
+                href="/"
+                aria-label="Go to homepage"
+                title="Go to homepage"
+                className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-[#D4B58E]/35 bg-[#12100E]/40 backdrop-blur-sm text-[#D4B58E] hover:text-[#FAF8F5] hover:border-[#D4B58E] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4B58E] focus-visible:ring-offset-2 focus-visible:ring-offset-[#12100E]"
+              >
+                <House className="w-4 h-4 stroke-[1.75]" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <div className="max-w-3xl space-y-4">
+              <div className="flex items-center gap-3">
+                <span className="w-8 h-px bg-[#C5A880]" aria-hidden="true" />
+                <p className="text-[11px] font-sans tracking-[0.3em] uppercase text-[#D4B58E] font-medium">
+                  The Atelier Story
                 </p>
               </div>
-              <p className="max-w-3xl text-base sm:text-lg text-[#5A5752] font-light leading-relaxed pt-2">
-                DESIGN TEMPTATION is an interior design and architecture studio dedicated to crafting
-                thoughtful, unhurried environments. Founded on architectural rigor and tactile honesty,
-                we shape private residences, penthouses, and bespoke commercial spaces through natural diurnal
-                light, honest materiality, and spatial clarity.
+
+              <h1 className="font-serif text-4xl sm:text-6xl lg:text-[68px] font-light leading-[1.06] tracking-tight text-[#FAF8F5]">
+                Designing Spaces of
+                <br />
+                <span className="italic text-[#D4B58E]">Quiet Permanence.</span>
+              </h1>
+
+              <p className="max-w-2xl text-[15px] sm:text-lg text-[#DFD9CF]/90 font-light leading-relaxed pt-1">
+                {BRAND.name} is an interior architecture and design practice in Bengaluru shaping
+                private residences and commercial environments through natural light, tactile
+                materiality, and disciplined execution.
               </p>
             </div>
+          </div>
+        </section>
 
-            {/* Atelier Photography Feature */}
-            <div className="relative aspect-[16/9] sm:aspect-[21/9] w-full overflow-hidden bg-[#ECE7DF] border border-[#ECE7DF]">
-              <Image
-                src="/images/studio/studio-atelier.jpg"
-                alt="DESIGN TEMPTATION design studio atelier, material archive and spatial drawings"
-                fill
-                priority
-                sizes="(max-width: 1280px) 100vw, 1280px"
-                className="object-cover"
-              />
-              <div className="absolute bottom-4 left-4 sm:bottom-6 sm:left-6 px-3.5 py-1.5 bg-[#FAF8F5]/90 backdrop-blur-sm text-[10px] sm:text-[11px] font-sans tracking-[0.22em] uppercase text-[#171615]">
-                Atelier & Material Archive • Bengaluru
+        {/* ============================================================ */}
+        {/* 2. STUDIO INTRODUCTION & PROJECT IMAGERY                     */}
+        {/* ============================================================ */}
+        <section className="py-16 sm:py-24 lg:py-28 bg-[#FAF8F5]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+            <Reveal className="lg:col-span-5 space-y-6">
+              <div className="space-y-2.5">
+                <p className="text-[11px] font-sans tracking-[0.28em] uppercase text-[#C5A880] font-medium">
+                  Studio Introduction
+                </p>
+                <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] font-light leading-[1.15] text-[#171615]">
+                  Architectural Rigor Meets Tactile Warmth
+                </h2>
               </div>
-            </div>
-          </section>
 
-          {/* ============================================================ */}
-          {/* 2. OUR APPROACH                                              */}
-          {/* ============================================================ */}
-          <section className="space-y-10 sm:space-y-12">
-            <div className="space-y-3">
-              <p className="text-[11px] font-sans tracking-[0.26em] uppercase text-[#8C877E] font-medium">
+              <div className="space-y-4 text-[15px] sm:text-base text-[#5A5752] font-light leading-relaxed">
+                <p>
+                  Founded in Bengaluru, {BRAND.name} approaches every space as a composed architectural
+                  volume rather than a collection of surface finishes. We study how morning light
+                  travels across timber joinery, how stone grounds a room, and how intuitive
+                  circulation brings calm to everyday living.
+                </p>
+                <p>
+                  From initial spatial planning and 3D visualization to bespoke millwork detailing
+                  and turnkey site supervision, our team maintains singular accountability so the
+                  built reality honors the original design intent.
+                </p>
+              </div>
+
+              <div className="pt-2 flex flex-wrap items-center gap-4">
+                <Link href="/projects" className="btn-primary group">
+                  <span>Explore Selected Works</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+                </Link>
+                <Link
+                  href="/services"
+                  className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.2em] font-medium text-[#171615] hover:text-[#C5A880] transition-colors py-2"
+                >
+                  <span>Our Disciplines</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </Reveal>
+
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-12 gap-5 sm:gap-6 items-end">
+              <RevealImage className="sm:col-span-7">
+                <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#ECE7DF]">
+                  <Image
+                    src="/images/projects/chevron-walnut-06.jpg"
+                    alt="Geometric chevron walnut feature wall with warm perimeter lighting"
+                    fill
+                    sizes="(max-width: 640px) 100vw, 40vw"
+                    className="object-cover"
+                  />
+                </div>
+              </RevealImage>
+
+              <RevealImage delay={0.1} className="sm:col-span-5">
+                <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#ECE7DF]">
+                  <Image
+                    src="/images/projects/japandi-oak-05.jpg"
+                    alt="Vertical slat light oak media wall in a serene Japandi residence"
+                    fill
+                    sizes="(max-width: 640px) 100vw, 28vw"
+                    className="object-cover"
+                  />
+                </div>
+              </RevealImage>
+            </div>
+          </div>
+        </section>
+
+        {/* ============================================================ */}
+        {/* 3. STUDIO STATISTICS                                         */}
+        {/* ============================================================ */}
+        <section className="py-14 sm:py-20 bg-[#171615] text-[#FAF8F5] border-y border-white/10">
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-10">
+              {STUDIO_STATS.map((stat, idx) => (
+                <Reveal
+                  key={stat.label}
+                  delay={idx * 0.06}
+                  className="space-y-2 border-l border-[#C5A880]/30 pl-5 sm:pl-6"
+                >
+                  <p className="font-serif text-4xl sm:text-5xl font-light text-[#D4B58E] tracking-tight">
+                    {stat.value}
+                  </p>
+                  <p className="text-xs uppercase tracking-[0.22em] text-[#FAF8F5] font-medium">
+                    {stat.label}
+                  </p>
+                  <p className="text-xs sm:text-[13px] text-[#9E9388] font-light leading-relaxed">
+                    {stat.detail}
+                  </p>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ============================================================ */}
+        {/* 4. BRAND PHILOSOPHY & DESIGN APPROACH                        */}
+        {/* ============================================================ */}
+        <section className="py-16 sm:py-24 lg:py-28 bg-[#FAF8F5]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 space-y-14 sm:space-y-16">
+            <Reveal className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#ECE7DF] pb-8">
+              <div className="space-y-2.5 max-w-2xl">
+                <p className="text-[11px] font-sans tracking-[0.28em] uppercase text-[#C5A880] font-medium">
+                  Design Philosophy
+                </p>
+                <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-light text-[#171615]">
+                  Four Pillars of Our Craft
+                </h2>
+              </div>
+              <p className="max-w-md text-sm sm:text-[15px] text-[#5A5752] font-light leading-relaxed">
+                Quiet luxury is not an aesthetic veneer; it is the natural consequence of
+                purposeful proportion, honest textures, and functional integrity.
+              </p>
+            </Reveal>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+              {PHILOSOPHY_POINTS.map((point, idx) => (
+                <Reveal
+                  key={point.number}
+                  delay={idx * 0.06}
+                  className="p-7 sm:p-9 bg-white border border-[#ECE7DF] space-y-4 transition-colors duration-300 hover:border-[#C5A880]/60"
+                >
+                  <div className="flex items-center justify-between border-b border-[#ECE7DF] pb-3.5">
+                    <span className="text-[11px] font-sans tracking-[0.25em] uppercase text-[#C5A880] font-medium">
+                      {point.title}
+                    </span>
+                    <span className="font-mono text-xs text-[#8C877E] tracking-widest">
+                      {point.number}
+                    </span>
+                  </div>
+                  <h3 className="font-serif text-2xl sm:text-[26px] font-light text-[#171615]">
+                    {point.subtitle}
+                  </h3>
+                  <p className="text-sm text-[#5A5752] font-light leading-relaxed">
+                    {point.description}
+                  </p>
+                </Reveal>
+              ))}
+            </div>
+
+            {/* Integrated Project Materiality Feature */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center pt-4">
+              <RevealImage className="lg:col-span-7 relative aspect-[16/10] w-full overflow-hidden bg-[#ECE7DF]">
+                <Image
+                  src="/images/projects/cerulean-walnut-02.jpg"
+                  alt="Custom modular kitchen pairing warm walnut cabinetry with stone countertops"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 58vw"
+                  className="object-cover"
+                />
+              </RevealImage>
+
+              <Reveal className="lg:col-span-5 space-y-4 lg:pl-4">
+                <p className="text-[11px] font-sans tracking-[0.28em] uppercase text-[#8C877E] font-medium">
+                  Material &amp; Execution Discipline
+                </p>
+                <h3 className="font-serif text-2xl sm:text-3xl font-light text-[#171615] leading-snug">
+                  Designed for Everyday Rituals, Built to Age Gracefully
+                </h3>
+                <p className="text-sm sm:text-[15px] text-[#5A5752] font-light leading-relaxed">
+                  Every commission balances architectural clarity with ergonomic practicality—from
+                  custom acoustic timber paneling and concealed lighting reveals to precision
+                  modular kitchens and bespoke wardrobe systems tailored to how you live.
+                </p>
+              </Reveal>
+            </div>
+          </div>
+        </section>
+
+        {/* ============================================================ */}
+        {/* 5. OUR PROCESS                                               */}
+        {/* ============================================================ */}
+        <section className="py-16 sm:py-24 bg-[#F4F1EA] border-y border-[#ECE7DF]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 space-y-12 sm:space-y-14">
+            <Reveal className="max-w-2xl space-y-3">
+              <p className="text-[11px] font-sans tracking-[0.28em] uppercase text-[#C5A880] font-medium">
                 Methodology
               </p>
               <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-light text-[#171615]">
-                Our Approach
+                From Dialogue to Handover
               </h2>
-              <p className="max-w-2xl text-sm sm:text-base text-[#5A5752] font-light leading-relaxed">
-                Every commission begins with deep listening and disciplined inquiry. We bridge the gap
-                between conceptual architectural vision and the physical craftsmanship of execution.
+              <p className="text-sm sm:text-base text-[#5A5752] font-light leading-relaxed">
+                A transparent, four-stage architectural workflow guiding your commission from
+                initial brief through final site completion.
               </p>
-            </div>
+            </Reveal>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-              {/* Approach 1: Interior Design */}
-              <div className="p-7 sm:p-8 bg-white border border-[#ECE7DF] space-y-4 flex flex-col justify-between">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs text-[#8C877E]">
-                    <span className="font-mono tracking-widest">01</span>
-                    <Compass className="w-4 h-4 stroke-[1.5]" />
-                  </div>
-                  <h3 className="font-serif text-2xl text-[#171615]">Interior Design</h3>
-                  <p className="text-xs sm:text-sm text-[#5A5752] font-light leading-relaxed">
-                    We approach interiors as sculptural volumes rather than decorated surfaces. Bespoke
-                    millwork, tailored lighting schemes, and curated loose furnishings are composed into
-                    a seamless sanctuary that feels both grounded and deeply personal.
-                  </p>
-                </div>
-              </div>
-
-              {/* Approach 2: Architecture */}
-              <div className="p-7 sm:p-8 bg-white border border-[#ECE7DF] space-y-4 flex flex-col justify-between">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs text-[#8C877E]">
-                    <span className="font-mono tracking-widest">02</span>
-                    <Scale className="w-4 h-4 stroke-[1.5]" />
-                  </div>
-                  <h3 className="font-serif text-2xl text-[#171615]">Architecture</h3>
-                  <p className="text-xs sm:text-sm text-[#5A5752] font-light leading-relaxed">
-                    Our architectural work is rooted in structural discipline, site topography, and climatic
-                    context. We design massing that embraces diurnal natural light, creates passive ventilation,
-                    and dissolves boundaries between indoor living and surrounding landscapes.
-                  </p>
-                </div>
-              </div>
-
-              {/* Approach 3: Material Selection */}
-              <div className="p-7 sm:p-8 bg-white border border-[#ECE7DF] space-y-4 flex flex-col justify-between">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs text-[#8C877E]">
-                    <span className="font-mono tracking-widest">03</span>
-                    <Layers className="w-4 h-4 stroke-[1.5]" />
-                  </div>
-                  <h3 className="font-serif text-2xl text-[#171615]">Material Selection</h3>
-                  <p className="text-xs sm:text-sm text-[#5A5752] font-light leading-relaxed">
-                    We celebrate authentic, tactile materials that age with grace. Honed travertine, raw
-                    linens, fluted European oak, hand-applied lime plasters, and blackened metals are chosen
-                    for their sensory richness and enduring durability over decades.
-                  </p>
-                </div>
-              </div>
-
-              {/* Approach 4: Spatial Planning */}
-              <div className="p-7 sm:p-8 bg-white border border-[#ECE7DF] space-y-4 flex flex-col justify-between">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs text-[#8C877E]">
-                    <span className="font-mono tracking-widest">04</span>
-                    <Sun className="w-4 h-4 stroke-[1.5]" />
-                  </div>
-                  <h3 className="font-serif text-2xl text-[#171615]">Spatial Planning</h3>
-                  <p className="text-xs sm:text-sm text-[#5A5752] font-light leading-relaxed">
-                    Flow and proportion govern our spatial plans. By eliminating visual clutter and prioritizing
-                    intuitive circulation, we establish generous sightlines and unhindered movement that brings
-                    an enduring sense of order and tranquility.
-                  </p>
-                </div>
-              </div>
-
-              {/* Approach 5: Client Requirements */}
-              <div className="p-7 sm:p-8 bg-white border border-[#ECE7DF] space-y-4 flex flex-col justify-between md:col-span-2 lg:col-span-2">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs text-[#8C877E]">
-                    <span className="font-mono tracking-widest">05</span>
-                    <HeartHandshake className="w-4 h-4 stroke-[1.5]" />
-                  </div>
-                  <h3 className="font-serif text-2xl text-[#171615]">Client Alignment & Collaboration</h3>
-                  <p className="text-xs sm:text-sm text-[#5A5752] font-light leading-relaxed">
-                    We view every project as an intimate atelier partnership. Rather than imposing rigid dogmas,
-                    we distill our clients&apos; daily routines, cultural contexts, and long-term aspirations into
-                    an architectural identity that resonates authentically with how they live, host, and recharge.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* ============================================================ */}
-          {/* 3. DESIGN PHILOSOPHY                                         */}
-          {/* ============================================================ */}
-          <section className="space-y-10 sm:space-y-12">
-            <div className="border-t border-[#ECE7DF] pt-12 sm:pt-16 space-y-3">
-              <p className="text-[11px] font-sans tracking-[0.26em] uppercase text-[#8C877E] font-medium">
-                Ethos
-              </p>
-              <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-light text-[#171615]">
-                Design Philosophy
-              </h2>
-              <p className="max-w-2xl text-sm sm:text-base text-[#5A5752] font-light leading-relaxed">
-                Quiet luxury is not an aesthetic veneer; it is the natural consequence of purposeful proportion,
-                honest textures, and functional integrity.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-              {/* Pillar 1: Functionality */}
-              <div className="space-y-3 p-6 bg-[#F4F1EA] border border-[#ECE7DF]">
-                <span className="text-[10px] tracking-[0.2em] uppercase text-[#8C877E] font-medium block">
-                  Principle 01
-                </span>
-                <h4 className="font-serif text-xl sm:text-2xl text-[#171615]">Functionality First</h4>
-                <p className="text-xs sm:text-sm text-[#5A5752] font-light leading-relaxed">
-                  A beautiful room that fails to serve everyday needs quickly loses its charm. We engineer
-                  storage, ergonomics, and acoustic comfort so spaces work seamlessly behind the scenes.
-                </p>
-              </div>
-
-              {/* Pillar 2: Thoughtful Spaces */}
-              <div className="space-y-3 p-6 bg-[#F4F1EA] border border-[#ECE7DF]">
-                <span className="text-[10px] tracking-[0.2em] uppercase text-[#8C877E] font-medium block">
-                  Principle 02
-                </span>
-                <h4 className="font-serif text-xl sm:text-2xl text-[#171615]">Thoughtful Spaces</h4>
-                <p className="text-xs sm:text-sm text-[#5A5752] font-light leading-relaxed">
-                  Spaces designed with intention evoke calmness. We carve moments for morning coffee, evening
-                  reflection, and shared dinners with deliberate orientation toward light and views.
-                </p>
-              </div>
-
-              {/* Pillar 3: Material & Light */}
-              <div className="space-y-3 p-6 bg-[#F4F1EA] border border-[#ECE7DF]">
-                <span className="text-[10px] tracking-[0.2em] uppercase text-[#8C877E] font-medium block">
-                  Principle 03
-                </span>
-                <h4 className="font-serif text-xl sm:text-2xl text-[#171615]">Material & Light</h4>
-                <p className="text-xs sm:text-sm text-[#5A5752] font-light leading-relaxed">
-                  Sunlight is our primary building material. We compose textures to catch shifting daylight—from
-                  the morning glow on lime wash to warm raking rays across textured stones.
-                </p>
-              </div>
-
-              {/* Pillar 4: Proportion & Scale */}
-              <div className="space-y-3 p-6 bg-[#F4F1EA] border border-[#ECE7DF]">
-                <span className="text-[10px] tracking-[0.2em] uppercase text-[#8C877E] font-medium block">
-                  Principle 04
-                </span>
-                <h4 className="font-serif text-xl sm:text-2xl text-[#171615]">Proportion & Balance</h4>
-                <p className="text-xs sm:text-sm text-[#5A5752] font-light leading-relaxed">
-                  We balance volumetric weight, ceiling datum lines, and negative space to achieve classical
-                  harmony rendered with modern architectural restraint.
-                </p>
-              </div>
-
-              {/* Pillar 5: Lifestyle */}
-              <div className="space-y-3 p-6 bg-[#F4F1EA] border border-[#ECE7DF] sm:col-span-2 lg:col-span-2">
-                <span className="text-[10px] tracking-[0.2em] uppercase text-[#8C877E] font-medium block">
-                  Principle 05
-                </span>
-                <h4 className="font-serif text-xl sm:text-2xl text-[#171615]">Lifestyle & Longevity</h4>
-                <p className="text-xs sm:text-sm text-[#5A5752] font-light leading-relaxed">
-                  We bypass short-lived trends in favor of enduring design languages. Our environments grow
-                  richer with age, gracefully adapting to evolving family life and generational milestones.
-                </p>
-              </div>
-            </div>
-          </section>
-
-          {/* ============================================================ */}
-          {/* 4. SERVICES OVERVIEW                                         */}
-          {/* ============================================================ */}
-          <section className="space-y-10 sm:space-y-12">
-            <div className="border-t border-[#ECE7DF] pt-12 sm:pt-16 space-y-3">
-              <p className="text-[11px] font-sans tracking-[0.26em] uppercase text-[#8C877E] font-medium">
-                Disciplines
-              </p>
-              <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-light text-[#171615]">
-                Services Overview
-              </h2>
-              <p className="max-w-2xl text-sm sm:text-base text-[#5A5752] font-light leading-relaxed">
-                From initial schematic concept to white-glove site delivery, we provide unified multidisciplinary oversight.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
-              {/* Service 1 */}
-              <div className="space-y-4 p-6 sm:p-8 bg-white border border-[#ECE7DF] flex flex-col justify-between">
-                <div className="space-y-3">
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#ECE7DF] mb-4">
-                    <Image
-                      src="/images/services/service-residential.jpg"
-                      alt="Residential interior design by DESIGN TEMPTATION"
-                      fill
-                      sizes="(max-width: 768px) 100vw, 33vw"
-                      className="object-cover"
-                    />
-                  </div>
-                  <h3 className="font-serif text-2xl text-[#171615]">Interior Design</h3>
-                  <p className="text-xs sm:text-sm text-[#5A5752] font-light leading-relaxed">
-                    Comprehensive residential and boutique interior curation. Encompasses custom millwork
-                    detailing, bespoke joinery, finish schedules, lighting architecture, and art curation.
-                  </p>
-                </div>
-                <div className="pt-3 border-t border-[#ECE7DF]/60">
-                  <Link
-                    href="/services"
-                    className="inline-flex items-center gap-1.5 text-xs uppercase tracking-wider font-medium text-[#171615] editorial-link"
-                  >
-                    <span>Explore Services</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </Link>
-                </div>
-              </div>
-
-              {/* Service 2 */}
-              <div className="space-y-4 p-6 sm:p-8 bg-white border border-[#ECE7DF] flex flex-col justify-between">
-                <div className="space-y-3">
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#ECE7DF] mb-4">
-                    <Image
-                      src="/images/services/service-architecture.jpg"
-                      alt="Architectural master planning by DESIGN TEMPTATION"
-                      fill
-                      sizes="(max-width: 768px) 100vw, 33vw"
-                      className="object-cover"
-                    />
-                  </div>
-                  <h3 className="font-serif text-2xl text-[#171615]">Architecture</h3>
-                  <p className="text-xs sm:text-sm text-[#5A5752] font-light leading-relaxed">
-                    Ground-up structural master planning, structural reconfiguration, building envelope design,
-                    and facade detailing engineered to synthesize with surrounding environments.
-                  </p>
-                </div>
-                <div className="pt-3 border-t border-[#ECE7DF]/60">
-                  <Link
-                    href="/services"
-                    className="inline-flex items-center gap-1.5 text-xs uppercase tracking-wider font-medium text-[#171615] editorial-link"
-                  >
-                    <span>Explore Services</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </Link>
-                </div>
-              </div>
-
-              {/* Service 3 */}
-              <div className="space-y-4 p-6 sm:p-8 bg-white border border-[#ECE7DF] flex flex-col justify-between">
-                <div className="space-y-3">
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#ECE7DF] mb-4">
-                    <Image
-                      src="/images/services/service-turnkey.jpg"
-                      alt="Turnkey project delivery by DESIGN TEMPTATION"
-                      fill
-                      sizes="(max-width: 768px) 100vw, 33vw"
-                      className="object-cover"
-                    />
-                  </div>
-                  <h3 className="font-serif text-2xl text-[#171615]">Turnkey Execution</h3>
-                  <p className="text-xs sm:text-sm text-[#5A5752] font-light leading-relaxed">
-                    Single-point project governance. We manage vendor bidding, material procurement, artisan
-                    site supervision, quality verification, and handover with seamless accountability.
-                  </p>
-                </div>
-                <div className="pt-3 border-t border-[#ECE7DF]/60">
-                  <Link
-                    href="/calculator"
-                    className="inline-flex items-center gap-1.5 text-xs uppercase tracking-wider font-medium text-[#171615] editorial-link"
-                  >
-                    <span>Estimate Investment</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* ============================================================ */}
-          {/* 5. STUDIO / LOCATION                                         */}
-          {/* ============================================================ */}
-          <section className="space-y-8">
-            <div className="border-t border-[#ECE7DF] pt-12 sm:pt-16 space-y-3">
-              <p className="text-[11px] font-sans tracking-[0.26em] uppercase text-[#8C877E] font-medium">
-                Official Location
-              </p>
-              <h2 className="font-serif text-3xl sm:text-4xl font-light text-[#171615]">
-                Our Studio Atelier
-              </h2>
-            </div>
-
-            <div className="p-8 sm:p-10 bg-white border border-[#ECE7DF] max-w-2xl space-y-6">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-[#8C877E] pb-1">
-                  <MapPin className="w-4 h-4 stroke-[1.5] text-[#171615]" />
-                  <span>Headquarters & Material Atelier</span>
-                </div>
-                <h3 className="font-sans text-sm font-semibold tracking-[0.16em] uppercase text-[#171615]">
-                  {BRAND.name}
-                </h3>
-                <p className="text-[11px] tracking-[0.18em] uppercase text-[#8C877E]">
-                  {BRAND.tagline}
-                </p>
-              </div>
-
-              <address className="not-italic text-sm sm:text-base text-[#32302D] font-light leading-relaxed border-t border-[#ECE7DF] pt-4 space-y-0.5">
-                <p className="font-normal text-[#171615]">101, Halasahalli Rd,</p>
-                <p>Kavery Nagar,</p>
-                <p>Bengaluru,</p>
-                <p>Karnataka 560087,</p>
-                <p>India</p>
-              </address>
-
-              <div className="pt-2">
-                <a
-                  href={BRAND.googleMapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-primary group"
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
+              {PROCESS_STEPS.map((item, idx) => (
+                <Reveal
+                  key={item.step}
+                  delay={idx * 0.07}
+                  className="bg-[#FAF8F5] border border-[#ECE7DF] p-6 sm:p-7 space-y-4 flex flex-col justify-between"
                 >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  <span>View on Google Maps</span>
-                </a>
-              </div>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="font-serif text-3xl font-light text-[#C5A880]">
+                        {item.step}
+                      </span>
+                      <span className="w-8 h-px bg-[#D4B58E]/60" aria-hidden="true" />
+                    </div>
+                    <h3 className="text-xs font-sans tracking-[0.22em] uppercase text-[#171615] font-semibold">
+                      {item.title}
+                    </h3>
+                    <p className="text-sm text-[#5A5752] font-light leading-relaxed">
+                      {item.description}
+                    </p>
+                  </div>
+                </Reveal>
+              ))}
             </div>
-          </section>
-        </div>
+          </div>
+        </section>
+
+        {/* ============================================================ */}
+        {/* 6. STUDIO ATELIER LOCATION                                   */}
+        {/* ============================================================ */}
+        <section className="py-16 sm:py-24 bg-[#FAF8F5]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+            <Reveal className="lg:col-span-6 space-y-6">
+              <div className="space-y-2.5">
+                <p className="text-[11px] font-sans tracking-[0.28em] uppercase text-[#C5A880] font-medium">
+                  Visit the Studio
+                </p>
+                <h2 className="font-serif text-3xl sm:text-4xl font-light text-[#171615]">
+                  Our Bengaluru Atelier
+                </h2>
+                <p className="text-sm sm:text-[15px] text-[#5A5752] font-light leading-relaxed max-w-lg">
+                  Private consultations are held by appointment at our studio and material library
+                  in Bengaluru.
+                </p>
+              </div>
+
+              <div className="p-7 sm:p-8 bg-white border border-[#ECE7DF] space-y-5">
+                <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-[#8C877E]">
+                  <MapPin className="w-4 h-4 stroke-[1.5] text-[#C5A880]" aria-hidden="true" />
+                  <span>{BRAND.name} — {BRAND.tagline}</span>
+                </div>
+
+                <address className="not-italic text-sm sm:text-base text-[#32302D] font-light leading-relaxed border-t border-[#ECE7DF] pt-4">
+                  <p className="font-normal text-[#171615]">{BRAND.address.street}, {BRAND.address.locality}</p>
+                  <p>{BRAND.address.city}, {BRAND.address.state} {BRAND.address.postalCode}</p>
+                  <p>{BRAND.address.country}</p>
+                </address>
+
+                <div className="pt-1">
+                  <a
+                    href={BRAND.googleMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-primary group"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>View on Google Maps</span>
+                  </a>
+                </div>
+              </div>
+            </Reveal>
+
+            <RevealImage className="lg:col-span-6 relative aspect-[4/3] w-full overflow-hidden bg-[#ECE7DF]">
+              <Image
+                src="/images/transformation/transformation-after.jpg"
+                alt="Completed living space crafted by DESIGN TEMPTATION"
+                fill
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                className="object-cover"
+              />
+            </RevealImage>
+          </div>
+        </section>
       </main>
 
-      {/* ============================================================ */}
-      {/* 6. FINAL CTA                                                 */}
-      {/* "Have a project in mind?" "Let's create something thoughtful together." [Start a Project] -> /contact */}
-      {/* ============================================================ */}
       <FinalCTA />
-
-      {/* Footer */}
       <Footer />
     </div>
   );

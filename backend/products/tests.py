@@ -332,11 +332,17 @@ class OrderAPIPermissionsTestCase(TestCase):
         )
         self.assertIsNone(legacy_order.user)
 
-        # Matching customer can see legacy order through email association in my-orders
+        # Matching email alone must NOT expose an unlinked (user=None) order to customers
         res = self.customer_client.get("/api/orders/my-orders/")
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         order_numbers = [o["order_number"] for o in res.data["data"]]
-        self.assertIn("DT-ORD-LEGACY-01", order_numbers)
+        self.assertNotIn("DT-ORD-LEGACY-01", order_numbers)
+
+        # Staff admins still retain access to all orders including legacy unlinked orders
+        staff_res = self.staff_client.get("/api/orders/")
+        self.assertEqual(staff_res.status_code, status.HTTP_200_OK)
+        staff_numbers = [o["order_number"] for o in staff_res.data]
+        self.assertIn("DT-ORD-LEGACY-01", staff_numbers)
 
 
 class CartAPITestCase(TestCase):
@@ -530,6 +536,34 @@ class MyOrdersAPITestCase(TestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(res.data["count"], 1)
         self.assertEqual(res.data["data"][0]["order_number"], "DT-ORD-OTHER02")
+
+    def test_anonymous_cannot_access_my_orders(self):
+        anon = APIClient()
+        res = anon.get("/api/orders/my-orders/")
+        self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_matching_email_alone_does_not_expose_unlinked_order(self):
+        from products.models import Order
+        Order.objects.create(
+            order_number="DT-ORD-UNLINKED99",
+            user=None,
+            product=self.product,
+            quantity=1,
+            unit_price=185000,
+            total_amount=185000,
+            customer_name="Unlinked Order",
+            customer_email="order_owner@example.com",
+            customer_phone="+91 99999 00000",
+            delivery_address="Somewhere",
+            city="Bengaluru",
+            state="Karnataka",
+            postal_code="560001",
+            status="Pending",
+        )
+        res = self.client.get("/api/orders/my-orders/")
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        order_numbers = [o["order_number"] for o in res.data["data"]]
+        self.assertEqual(order_numbers, ["DT-ORD-OWNER01"])
 
 
 class CartAndWishlistAPITests(TestCase):

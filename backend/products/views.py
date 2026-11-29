@@ -146,7 +146,7 @@ class OrderViewSet(viewsets.ModelViewSet):
     def my_orders(self, request):
         user = request.user
         orders = Order.objects.filter(
-            Q(user=user) | Q(customer_email__iexact=user.email)
+            user=user
         ).select_related('product').order_by('-created_at')
         serializer = self.get_serializer(orders, many=True)
         return Response({

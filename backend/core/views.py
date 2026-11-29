@@ -36,7 +36,7 @@ def health_check(request):
 @permission_classes([IsAdminUser])
 def upload_image(request):
     """
-    Staff-only secure file upload endpoint for project, product, and service imagery.
+    Staff-only secure file upload endpoint for project and service imagery.
     Saves file to media storage and returns accessible URL.
     """
     uploaded_file = request.FILES.get('file') or request.FILES.get('image')

@@ -7,7 +7,6 @@ from reviews.models import Review
 from services.models import Service
 from site_settings.models import SiteSetting
 from projects.models import Project
-from products.models import Product, Order
 
 User = get_user_model()
 
@@ -41,34 +40,6 @@ class AdminDashboardIntegrationTestCase(TestCase):
             featured=True
         )
 
-        # Seed sample product
-        self.product = Product.objects.create(
-            name="Alabaster Sconce",
-            slug="alabaster-sconce",
-            category="Architectural Lighting",
-            price="₹1,20,000",
-            numeric_price=120000,
-            image="/images/products/product-pendant-light.jpg"
-        )
-
-        # Seed sample order
-        self.order = Order.objects.create(
-            order_number="DT-ORD-TEST123",
-            user=self.customer_user,
-            product=self.product,
-            quantity=1,
-            unit_price=120000,
-            total_amount=120000,
-            customer_name="Client User",
-            customer_email="client@example.com",
-            customer_phone="9876543210",
-            delivery_address="42 Green Park",
-            city="Bengaluru",
-            state="Karnataka",
-            postal_code="560001",
-            status="Pending"
-        )
-
     def test_admin_overview_requires_staff_credentials(self):
         # 1. Unauthenticated request rejected with 401
         res = self.client.get('/api/admin/overview/')
@@ -85,8 +56,6 @@ class AdminDashboardIntegrationTestCase(TestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertTrue(res.data['success'])
         self.assertGreaterEqual(res.data['stats']['total_projects'], 1)
-        self.assertGreaterEqual(res.data['stats']['total_orders'], 1)
-        self.assertEqual(res.data['stats']['gross_revenue'], 120000)
 
     def test_customer_management_endpoints(self):
         # 1. Forbidden for regular customers
@@ -94,12 +63,23 @@ class AdminDashboardIntegrationTestCase(TestCase):
         res = self.client.get('/api/admin/customers/')
         self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
 
-        # 2. Permitted for admin
+        # 2. Permitted for admin; excludes staff accounts so count matches overview total_customers
         self.client.force_authenticate(user=self.admin_user)
         res = self.client.get('/api/admin/customers/')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertTrue(res.data['success'])
-        self.assertGreaterEqual(res.data['count'], 2)
+        self.assertEqual(res.data['count'], 1)
+        self.assertEqual(res.data['data'][0]['email'], 'client@example.com')
+
+        overview_res = self.client.get('/api/admin/overview/')
+        self.assertEqual(overview_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(overview_res.data['stats']['total_customers'], res.data['count'])
+        self.assertEqual(overview_res.data['stats']['total_projects'], 1)
+        self.assertEqual(overview_res.data['stats']['total_enquiries'], 0)
+        self.assertEqual(overview_res.data['stats']['pending_enquiries'], 0)
+        self.assertEqual(overview_res.data['stats']['total_active_services'], 0)
+        self.assertEqual(overview_res.data['stats']['total_reviews'], 0)
+        self.assertEqual(overview_res.data['stats']['pending_reviews'], 0)
 
         # 3. Search customers
         res = self.client.get('/api/admin/customers/?search=client@example.com')

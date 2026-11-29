@@ -73,7 +73,6 @@ INSTALLED_APPS = [
     'accounts.apps.AccountsConfig',
     'enquiries.apps.EnquiriesConfig',
     'projects.apps.ProjectsConfig',
-    'products.apps.ProductsConfig',
     'reviews.apps.ReviewsConfig',
     'services.apps.ServicesConfig',
     'site_settings.apps.SiteSettingsConfig',
@@ -248,7 +247,10 @@ REST_FRAMEWORK = {
     ],
 }
 
-GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', os.environ.get('GOOGLE_OAUTH_CLIENT_ID', ''))
+GOOGLE_CLIENT_ID = (
+    os.environ.get('GOOGLE_CLIENT_ID', '').strip()
+    or os.environ.get('GOOGLE_OAUTH_CLIENT_ID', '').strip()
+)
 
 
 # ==============================================================================

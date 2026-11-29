@@ -318,8 +318,8 @@ describe("Design Temptation — Admin Route Protection & Cryptographic Session S
       assert.equal(res.headers["x-admin-token"], adminPayload.token);
     });
 
-    it("8. Unrelated public page (/products): MUST bypass admin proxy restrictions", () => {
-      const req = createMockRequest("http://localhost:3000/products");
+    it("8. Unrelated public page (/projects): MUST bypass admin proxy restrictions", () => {
+      const req = createMockRequest("http://localhost:3000/projects");
       const res = runProxy(req);
 
       assert.equal(res.status, 200);

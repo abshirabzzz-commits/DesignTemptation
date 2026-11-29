@@ -6,7 +6,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { PROJECTS } from "@/data/content";
 import { ProjectsGallery } from "@/components/ProjectsGallery";
-import { getDjangoBaseUrl } from "@/lib/api";
+import { fetchProjectsFromBackend } from "@/lib/projects";
 import { Project } from "@/types";
 
 export const revalidate = 30;
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     url: "/projects",
     images: [
       {
-        url: "/images/projects/project-01-horizontal.jpg",
+        url: "/images/projects/chevron-walnut-06.jpg",
         width: 1600,
         height: 1100,
         alt: "DESIGN TEMPTATION Architectural Portfolio",
@@ -37,42 +37,14 @@ export const metadata: Metadata = {
     title: "Our Projects | DESIGN TEMPTATION",
     description:
       "A selection of spaces shaped through thoughtful design, material, light and functionality.",
-    images: ["/images/projects/project-01-horizontal.jpg"],
+    images: ["/images/projects/chevron-walnut-06.jpg"],
   },
 };
 
 async function getLiveProjects(): Promise<Project[]> {
-  try {
-    const baseUrl = getDjangoBaseUrl();
-    const res = await fetch(`${baseUrl}/api/projects/`, { next: { revalidate: 30 } });
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        return data.map((p: any) => ({
-          id: String(p.id),
-          slug: p.slug,
-          title: p.title,
-          location: p.location,
-          category: p.category,
-          propertyType: p.property_type,
-          year: p.year,
-          area: p.area,
-          shortDescription: p.short_description,
-          description: p.description,
-          designApproach: p.design_approach,
-          coverImage: p.cover_image,
-          galleryImages: p.gallery || [],
-          scope: ["Spatial Master Planning", "Interior Architecture", "Custom Millwork & Joinery Details"],
-          featured: p.featured,
-          image: p.cover_image,
-          imageAlt: p.title,
-          aspectRatio: "horizontal" as const,
-          createdAt: p.created_at,
-        }));
-      }
-    }
-  } catch {
-    // Fallback to static catalog
+  const result = await fetchProjectsFromBackend();
+  if (result.ok) {
+    return result.data;
   }
   return PROJECTS;
 }

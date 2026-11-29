@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { PROJECTS, PRODUCTS } from "@/data/content";
+import { PROJECTS } from "@/data/content";
 import { SITE_URL } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -32,18 +32,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.9,
     },
     {
-      url: `${SITE_URL}/products`,
-      lastModified,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: `${SITE_URL}/calculator`,
-      lastModified,
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    {
       url: `${SITE_URL}/faq`,
       lastModified,
       changeFrequency: "monthly",
@@ -59,7 +47,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${SITE_URL}/reviews`,
       lastModified,
       changeFrequency: "monthly",
-      priority: 0.7,
+      priority: 0.8,
     },
   ];
 
@@ -71,13 +59,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.8,
   }));
 
-  // Dynamic individual product pages
-  const productRoutes: MetadataRoute.Sitemap = PRODUCTS.map((product) => ({
-    url: `${SITE_URL}/products/${product.slug}`,
-    lastModified,
-    changeFrequency: "monthly",
-    priority: 0.7,
-  }));
-
-  return [...staticRoutes, ...projectRoutes, ...productRoutes];
+  return [...staticRoutes, ...projectRoutes];
 }

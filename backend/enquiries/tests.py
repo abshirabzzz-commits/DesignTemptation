@@ -59,6 +59,38 @@ class EnquiryAPIPermissionsTestCase(TestCase):
         self.assertTrue(response.data["success"])
         self.assertTrue(ProjectEnquiry.objects.filter(email="priya.nair@example.com").exists())
 
+    def test_anonymous_can_submit_estimate_request(self):
+        payload = {
+            "full_name": "Kavya Menon",
+            "email": "kavya.menon@example.com",
+            "phone": "+91 98765 43210",
+            "project_type": "Residential Interior",
+            "project_location": "Jayanagar, Bengaluru",
+            "project_area": "1850",
+            "source": "estimate_request",
+        }
+        response = self.anonymous_client.post("/api/enquiries/", payload, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(response.data["success"])
+        enquiry = ProjectEnquiry.objects.get(email="kavya.menon@example.com")
+        self.assertEqual(enquiry.project_type, "Residential Interior")
+        self.assertEqual(enquiry.property_type, "")
+        self.assertEqual(enquiry.requirements, "")
+
+    def test_estimate_request_rejects_invalid_indian_mobile(self):
+        payload = {
+            "full_name": "Kavya Menon",
+            "email": "kavya.menon@example.com",
+            "phone": "1234567890",
+            "project_type": "Commercial Interior",
+            "project_location": "MG Road, Bengaluru",
+            "source": "estimate_request",
+        }
+        response = self.anonymous_client.post("/api/enquiries/", payload, format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(response.data["success"])
+        self.assertIn("phone", response.data["errors"])
+
     def test_anonymous_submission_invalid_data_returns_400(self):
         payload = {
             "full_name": "",
@@ -114,3 +146,39 @@ class EnquiryAPIPermissionsTestCase(TestCase):
         self.assertEqual(patch_res.status_code, status.HTTP_200_OK)
         self.enquiry.refresh_from_db()
         self.assertEqual(self.enquiry.status, "Contacted")
+
+    def test_enquiry_source_persistence_and_fallback(self):
+        # Historical / default source is 'website'
+        self.assertEqual(self.enquiry.source, "website")
+
+        # Valid source values persist properly
+        contact_payload = {
+            "full_name": "Rohan Verma",
+            "email": "rohan.verma@example.com",
+            "phone": "+91 98765 01234",
+            "project_type": "Interior Design",
+            "property_type": "Apartment",
+            "project_location": "Koramangala, Bengaluru",
+            "requirements": "Complete 3BHK interior design and execution.",
+            "source": "contact_page",
+        }
+        res_valid = self.anonymous_client.post("/api/enquiries/", contact_payload, format="json")
+        self.assertEqual(res_valid.status_code, status.HTTP_201_CREATED)
+        rohan = ProjectEnquiry.objects.get(email="rohan.verma@example.com")
+        self.assertEqual(rohan.source, "contact_page")
+
+        # Invalid/unknown source safely normalizes to 'other' without breaking submission
+        unknown_payload = {
+            "full_name": "Meera Iyer",
+            "email": "meera.iyer@example.com",
+            "phone": "+91 98765 05678",
+            "project_type": "Architecture",
+            "property_type": "Villa",
+            "project_location": "Sarjapur, Bengaluru",
+            "requirements": "Custom villa architectural concept and interiors.",
+            "source": "unrecognized_campaign_tag",
+        }
+        res_unknown = self.anonymous_client.post("/api/enquiries/", unknown_payload, format="json")
+        self.assertEqual(res_unknown.status_code, status.HTTP_201_CREATED)
+        meera = ProjectEnquiry.objects.get(email="meera.iyer@example.com")
+        self.assertEqual(meera.source, "other")

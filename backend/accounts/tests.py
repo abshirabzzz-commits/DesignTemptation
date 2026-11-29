@@ -1,4 +1,5 @@
-from django.test import TestCase
+from django.test import TestCase, override_settings
+from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 from rest_framework import status
@@ -150,3 +151,60 @@ class AccountsAuthenticationTestCase(TestCase):
         bad_res = self.client.post("/api/auth/google/", {"credential": "invalid-garbage-token"}, format="json")
         self.assertEqual(bad_res.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertFalse(bad_res.data["success"])
+
+    @override_settings(DEBUG=False, GOOGLE_CLIENT_ID="official-dt-client-id.apps.googleusercontent.com")
+    @patch("google.oauth2.id_token.verify_oauth2_token")
+    def test_google_auth_accepts_valid_token_with_matching_audience(self, mock_verify):
+        mock_verify.return_value = {
+            "iss": "https://accounts.google.com",
+            "aud": "official-dt-client-id.apps.googleusercontent.com",
+            "email_verified": True,
+            "email": "ananya.rao@example.com",
+            "given_name": "Ananya",
+            "family_name": "Rao",
+        }
+        res = self.client.post("/api/auth/google/", {"credential": "header.payload.signature"}, format="json")
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertTrue(res.data["success"])
+        self.assertIn("token", res.data)
+        self.assertEqual(res.data["user"]["email"], "ananya.rao@example.com")
+        mock_verify.assert_called_once()
+        self.assertEqual(mock_verify.call_args[0][2], "official-dt-client-id.apps.googleusercontent.com")
+
+    @override_settings(DEBUG=False, GOOGLE_CLIENT_ID="official-dt-client-id.apps.googleusercontent.com")
+    @patch("google.oauth2.id_token.verify_oauth2_token")
+    def test_google_auth_rejects_wrong_audience(self, mock_verify):
+        mock_verify.return_value = {
+            "iss": "https://accounts.google.com",
+            "aud": "attacker-other-app-client-id.apps.googleusercontent.com",
+            "email_verified": True,
+            "email": "ananya.rao@example.com",
+        }
+        res = self.client.post("/api/auth/google/", {"credential": "header.payload.signature"}, format="json")
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(res.data["success"])
+        self.assertFalse(User.objects.filter(email="ananya.rao@example.com").exists())
+
+    @override_settings(DEBUG=False, GOOGLE_CLIENT_ID="")
+    @patch("google.oauth2.id_token.verify_oauth2_token")
+    def test_google_auth_fails_closed_in_production_without_client_id(self, mock_verify):
+        res = self.client.post("/api/auth/google/", {"credential": "header.payload.signature"}, format="json")
+        self.assertEqual(res.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        self.assertFalse(res.data["success"])
+        mock_verify.assert_not_called()
+
+    @override_settings(DEBUG=False, GOOGLE_CLIENT_ID="official-dt-client-id.apps.googleusercontent.com")
+    @patch("google.oauth2.id_token.verify_oauth2_token")
+    def test_google_auth_signs_in_existing_customer(self, mock_verify):
+        mock_verify.return_value = {
+            "iss": "accounts.google.com",
+            "aud": "official-dt-client-id.apps.googleusercontent.com",
+            "email_verified": True,
+            "email": "kavya@example.com",
+            "given_name": "Kavya",
+            "family_name": "Reddy",
+        }
+        res = self.client.post("/api/auth/google/", {"credential": "header.payload.signature"}, format="json")
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertTrue(res.data["success"])
+        self.assertEqual(res.data["token"], self.token.key)

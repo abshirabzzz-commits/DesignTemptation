@@ -4,6 +4,8 @@ import os
 import re
 
 class ProjectEnquirySerializer(serializers.ModelSerializer):
+    source = serializers.CharField(required=False, allow_blank=True, max_length=50)
+
     class Meta:
         model = ProjectEnquiry
         fields = [
@@ -19,9 +21,22 @@ class ProjectEnquirySerializer(serializers.ModelSerializer):
             'requirements',
             'reference_images',
             'status',
+            'source',
             'created_at',
         ]
         read_only_fields = ['id', 'created_at']
+        extra_kwargs = {
+            'property_type': {'required': False, 'allow_blank': True},
+            'requirements': {'required': False, 'allow_blank': True},
+            'source': {'required': False, 'allow_blank': True},
+        }
+
+    def validate_source(self, value):
+        valid_keys = {choice[0] for choice in ProjectEnquiry.SOURCE_CHOICES}
+        cleaned = (value or '').strip().lower()
+        if not cleaned:
+            return 'website'
+        return cleaned if cleaned in valid_keys else 'other'
 
     def create(self, validated_data):
         # Force default 'New' status on public submission
@@ -49,10 +64,41 @@ class ProjectEnquirySerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Project location is required.")
         return value.strip()
 
-    def validate_requirements(self, value):
-        if not value or len(value.strip()) < 10:
-            raise serializers.ValidationError("Please describe your project requirements (minimum 10 characters).")
-        return value.strip()
+    def validate(self, attrs):
+        if self.partial:
+            return attrs
+
+        is_estimate_request = (
+            isinstance(self.initial_data, dict)
+            and self.initial_data.get('source') == 'estimate_request'
+        )
+        if not is_estimate_request:
+            if not (attrs.get('property_type') or '').strip():
+                raise serializers.ValidationError({
+                    'property_type': ['Please select a valid property type.']
+                })
+            req = (attrs.get('requirements') or '').strip()
+            if len(req) < 10:
+                raise serializers.ValidationError({
+                    'requirements': ['Please describe your project requirements (minimum 10 characters).']
+                })
+            attrs['requirements'] = req
+        else:
+            # Validate Indian mobile number for estimate requests
+            raw_phone = attrs.get('phone', '')
+            digits = re.sub(r'\D', '', raw_phone)
+            if len(digits) == 11 and digits.startswith('0'):
+                digits = digits[1:]
+            elif len(digits) == 12 and digits.startswith('91'):
+                digits = digits[2:]
+            if not re.match(r'^[6-9]\d{9}$', digits):
+                raise serializers.ValidationError({
+                    'phone': ['Please enter a valid 10-digit Indian mobile number (starting with 6–9).']
+                })
+            attrs['requirements'] = (attrs.get('requirements') or '').strip()
+            attrs['property_type'] = (attrs.get('property_type') or '').strip()
+
+        return attrs
 
     def validate_reference_images(self, value):
         if value:

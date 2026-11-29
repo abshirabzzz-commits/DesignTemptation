@@ -1,14 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PROJECTS } from "@/data/content";
+import { fetchProjectsFromBackend } from "@/lib/projects";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const category = searchParams.get("category");
-    const featured = searchParams.get("featured");
+    const category = searchParams.get("category") ?? undefined;
+    const featuredParam = searchParams.get("featured");
+    const featured =
+      featuredParam !== null && featuredParam !== ""
+        ? featuredParam.toLowerCase() === "true" || featuredParam === "1"
+        : undefined;
 
+    const backendResult = await fetchProjectsFromBackend({ category, featured });
+    if (backendResult.ok) {
+      return NextResponse.json({
+        success: true,
+        count: backendResult.data.length,
+        data: backendResult.data,
+      });
+    }
+
+    // Fallback to static catalog only if backend is unreachable
     let result = [...PROJECTS];
 
     if (category && category !== "All") {
@@ -17,9 +32,8 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    if (featured !== null && featured !== undefined && featured !== "") {
-      const isFeatured = featured.toLowerCase() === "true" || featured === "1";
-      result = result.filter((p) => Boolean(p.featured) === isFeatured);
+    if (featured !== undefined) {
+      result = result.filter((p) => Boolean(p.featured) === featured);
     }
 
     return NextResponse.json({

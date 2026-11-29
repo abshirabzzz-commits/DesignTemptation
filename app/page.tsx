@@ -6,9 +6,8 @@ import { AboutPreview } from "@/components/AboutPreview";
 import { StatsSection } from "@/components/StatsSection";
 import { ServicesPreview } from "@/components/ServicesPreview";
 import { ProcessSection } from "@/components/ProcessSection";
-import { CalculatorCTA } from "@/components/CalculatorCTA";
+import { EstimateCTA } from "@/components/EstimateCTA";
 import { BeforeAfter } from "@/components/BeforeAfter";
-import { FeaturedProducts } from "@/components/FeaturedProducts";
 import { FAQPreview } from "@/components/FAQPreview";
 import { FinalCTA } from "@/components/FinalCTA";
 import { MovingReviews } from "@/components/MovingReviews";
@@ -25,46 +24,31 @@ export const metadata: Metadata = {
 
 export default function Home() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#171615] overflow-x-hidden">
+    <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#171615] overflow-x-clip">
       {/* 1. Header Navigation */}
       <Header />
 
       <main className="flex-1">
-        {/* 2. Hero (Strongest) */}
+        {/* 1. HOME — Hero + Consultation Form */}
         <Hero />
 
-        {/* 3. Selected Projects (Strong but balanced editorial grid) */}
-        <ProjectShowcase />
+        {/* 2. REVIEW — Client Reviews */}
+        <MovingReviews />
 
-        {/* 4. Studio / About (Medium) */}
-        <AboutPreview />
+        {/* 3. DOWNLOAD GUIDE — Design Guide CTA */}
+        <EstimateCTA />
 
-        {/* 5. Stats / Countdown (Compact) */}
-        <StatsSection />
-
-        {/* 6. Services (Medium) */}
+        {/* 4. SERVICE — Services Preview */}
         <ServicesPreview />
 
-        {/* 7. Process of Service (Medium) */}
-        <ProcessSection />
-
-        {/* 8. Before / After Showcase (Medium/Strong) */}
+        {/* 5. Remaining Homepage Sections in Relative Order */}
+        <AboutPreview />
+        <StatsSection />
+        <ProjectShowcase />
         <BeforeAfter />
-
-        {/* 9. Featured Products (Compact) */}
-        <FeaturedProducts />
-
-        {/* 10. Cost Calculator Teaser (Compact) */}
-        <CalculatorCTA />
-
-        {/* 10. FAQ (Light) */}
+        <ProcessSection />
         <FAQPreview />
-
-        {/* 11. Final CTA (Medium) */}
         <FinalCTA />
-
-        {/* 12. Moving Reviews (Strong finishing section placed directly above Footer) */}
-        <MovingReviews />
       </main>
 
       {/* 13. Footer */}

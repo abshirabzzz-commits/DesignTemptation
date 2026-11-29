@@ -31,6 +31,12 @@ export function AuthModal() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const googleBtnRef = useRef<HTMLDivElement>(null);
+  const isGoogleInitializedRef = useRef(false);
+  const loginWithGoogleRef = useRef(loginWithGoogle);
+
+  useEffect(() => {
+    loginWithGoogleRef.current = loginWithGoogle;
+  }, [loginWithGoogle]);
 
   useEffect(() => {
     if (isAuthModalOpen) {
@@ -43,55 +49,132 @@ export function AuthModal() {
     }
   }, [isAuthModalOpen, authModalTab]);
 
-  // Handle Google Identity Services script
+  // Handle Google Identity Services script & responsive button rendering
   useEffect(() => {
     if (!isAuthModalOpen) return;
 
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
     if (!clientId) return;
 
+    let isMounted = true;
+    let lastRenderedWidth = 0;
+
+    const renderGoogleButton = () => {
+      if (
+        !isMounted ||
+        typeof window === "undefined" ||
+        !(window as any).google?.accounts?.id ||
+        !googleBtnRef.current
+      ) {
+        return;
+      }
+
+      const container = googleBtnRef.current;
+      const containerWidth = container.offsetWidth;
+      // Google Identity Services button supports pixel width between 200 and 400
+      const numericWidth =
+        containerWidth > 0
+          ? Math.max(200, Math.min(400, Math.floor(containerWidth)))
+          : 320;
+
+      // Avoid redundant re-renders if width hasn't changed meaningfully and iframe exists
+      if (
+        Math.abs(numericWidth - lastRenderedWidth) < 4 &&
+        container.querySelector("iframe")
+      ) {
+        return;
+      }
+
+      lastRenderedWidth = numericWidth;
+      container.innerHTML = "";
+
+      try {
+        (window as any).google.accounts.id.renderButton(container, {
+          theme: "outline",
+          size: "large",
+          width: numericWidth,
+          text: tab === "signup" ? "signup_with" : "signin_with",
+          shape: "rectangular",
+          logo_alignment: "left",
+        });
+      } catch (err) {
+        console.warn("Google Sign-in renderButton error:", err);
+      }
+    };
+
+    const initializeGoogle = () => {
+      if (typeof window === "undefined" || !(window as any).google?.accounts?.id) {
+        return;
+      }
+
+      // Initialize once with client ID and auth callback
+      if (!isGoogleInitializedRef.current) {
+        try {
+          (window as any).google.accounts.id.initialize({
+            client_id: clientId,
+            callback: async (response: any) => {
+              if (response.credential) {
+                setIsSubmitting(true);
+                setErrorMessage(null);
+                const result = await loginWithGoogleRef.current(response.credential);
+                setIsSubmitting(false);
+                if (!result.success) {
+                  setErrorMessage(result.message || "Google sign-in could not be completed.");
+                }
+              }
+            },
+          });
+          isGoogleInitializedRef.current = true;
+        } catch (err) {
+          console.warn("Google Sign-in initialize error:", err);
+        }
+      }
+
+      renderGoogleButton();
+    };
+
     const scriptId = "google-jssdk";
-    if (!document.getElementById(scriptId)) {
+    const existingScript = document.getElementById(scriptId) as HTMLScriptElement | null;
+
+    if (!existingScript) {
       const script = document.createElement("script");
       script.id = scriptId;
       script.src = "https://accounts.google.com/gsi/client";
       script.async = true;
       script.defer = true;
-      script.onload = initializeGoogleButton;
+      script.onload = () => {
+        if (isMounted) initializeGoogle();
+      };
       document.body.appendChild(script);
+    } else if ((window as any).google?.accounts?.id) {
+      initializeGoogle();
     } else {
-      initializeGoogleButton();
+      existingScript.addEventListener(
+        "load",
+        () => {
+          if (isMounted) initializeGoogle();
+        },
+        { once: true }
+      );
     }
 
-    function initializeGoogleButton() {
-      if (typeof window !== "undefined" && (window as any).google?.accounts?.id) {
-        (window as any).google.accounts.id.initialize({
-          client_id: clientId,
-          callback: async (response: any) => {
-            if (response.credential) {
-              setIsSubmitting(true);
-              setErrorMessage(null);
-              const result = await loginWithGoogle(response.credential);
-              setIsSubmitting(false);
-              if (!result.success) {
-                setErrorMessage(result.message || "Google sign-in could not be completed.");
-              }
-            }
-          },
+    // Responsive observer to adapt button width on mobile/resize
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined" && googleBtnRef.current) {
+      resizeObserver = new ResizeObserver(() => {
+        window.requestAnimationFrame(() => {
+          if (isMounted) renderGoogleButton();
         });
-
-        if (googleBtnRef.current) {
-          googleBtnRef.current.innerHTML = "";
-          (window as any).google.accounts.id.renderButton(googleBtnRef.current, {
-            theme: "outline",
-            size: "large",
-            width: "100%",
-            text: tab === "signup" ? "signup_with" : "signin_with",
-            shape: "rectangular",
-          });
-        }
-      }
+      });
+      resizeObserver.observe(googleBtnRef.current);
     }
+
+    return () => {
+      isMounted = false;
+      if (resizeObserver) {
+        resizeObserver.disconnect();
+      }
+    };
   }, [isAuthModalOpen, tab, loginWithGoogle]);
 
   if (!isAuthModalOpen) return null;
@@ -204,7 +287,7 @@ export function AuthModal() {
             {tab === "forgot" && "Account Recovery"}
           </h2>
           <p className="text-xs text-[#5A5752] font-light">
-            {tab === "signin" && "Access your orders, bespoke cart, and saved wishlist."}
+            {tab === "signin" && "Access your atelier profile and saved consultation preferences."}
             {tab === "signup" && "Join our atelier to save private curation and track acquisitions."}
             {tab === "forgot" && "Enter your email to receive recovery instructions."}
           </p>
@@ -354,7 +437,7 @@ export function AuthModal() {
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+91 98765 43210"
+                  placeholder="9876543210"
                   className="w-full bg-white border border-[#ECE7DF] px-3.5 py-2.5 pl-9 text-xs text-[#171615] focus:outline-none focus:border-[#171615] transition-colors"
                 />
                 <Phone className="w-4 h-4 text-[#8C877E] absolute left-3 top-3 stroke-[1.5]" />

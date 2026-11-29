@@ -31,7 +31,7 @@ export const FAQS: FAQItem[] = [
     id: "faq-04",
     question: "How is the project cost calculated?",
     answer:
-      "Project pricing depends on factors such as project type, area, design requirements, materials, specifications and execution scope. You can use our Cost Calculator for an initial estimate.",
+      "Project pricing depends on factors such as project type, area, design requirements, materials, specifications and execution scope. You can request a personalized estimate from our team for an initial quotation.",
     category: "Pricing",
   },
   {

@@ -29,7 +29,7 @@ export function AdminSettingsTab({ onNotification }: AdminSettingsTabProps) {
   const [studioName, setStudioName] = useState("DESIGN TEMPTATION");
   const [tagline, setTagline] = useState("INTERIORS & ARCHITECTURE");
   const [email, setEmail] = useState("enquiries@designtemptation.com");
-  const [phone, setPhone] = useState("+91 98765 43210");
+  const [phone, setPhone] = useState("+91 8951022421");
   const [addressLine1, setAddressLine1] = useState("101, Halasahalli Rd, Kavery Nagar");
   const [city, setCity] = useState("Bengaluru");
   const [state, setState] = useState("Karnataka");
@@ -90,6 +90,7 @@ export function AdminSettingsTab({ onNotification }: AdminSettingsTabProps) {
     setIsSaving(false);
 
     if (res.success) {
+      await fetch("/api/admin/revalidate-settings", { method: "POST" }).catch(() => {});
       onNotification("success", "Studio brand coordinates and website settings saved.");
     } else {
       onNotification("error", res.message || "Failed to update studio settings.");

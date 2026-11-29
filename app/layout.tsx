@@ -71,32 +71,39 @@ export const metadata: Metadata = {
 
 import { AuthProvider } from "@/components/AuthProvider";
 import { AuthModal } from "@/components/AuthModal";
+import { DesignGuideProvider } from "@/components/DesignGuideProvider";
+import { SiteSettingsProvider } from "@/components/SiteSettingsProvider";
+import { WhatsAppFloatingButton } from "@/components/WhatsAppFloatingButton";
+import { fetchSiteSettings } from "@/lib/site-settings";
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const siteSettings = await fetchSiteSettings();
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "ProfessionalService",
-    "name": "DESIGN TEMPTATION",
-    "alternateName": "DESIGN TEMPTATION — INTERIORS & ARCHITECTURE",
+    "name": siteSettings.studio_name,
+    "alternateName": `${siteSettings.studio_name} — ${siteSettings.tagline}`,
     "description":
       "DESIGN TEMPTATION is an interior design and architecture studio in Bengaluru shaping thoughtful residential and commercial spaces through light, materiality, and turnkey execution.",
     "url": SITE_URL,
     "logo": `${SITE_URL}/images/brand/design-temptation-logo.png`,
     "image": `${SITE_URL}/images/hero/hero-main.jpg`,
-    "email": "enquiries@designtemptation.com",
+    "email": siteSettings.email,
+    "telephone": siteSettings.phone,
     "address": {
       "@type": "PostalAddress",
-      "streetAddress": "101, Halasahalli Rd, Kavery Nagar",
-      "addressLocality": "Bengaluru",
-      "addressRegion": "Karnataka",
-      "postalCode": "560087",
-      "addressCountry": "IN"
+      "streetAddress": siteSettings.address_line1,
+      "addressLocality": siteSettings.city,
+      "addressRegion": siteSettings.state,
+      "postalCode": siteSettings.postal_code,
+      "addressCountry": siteSettings.country
     },
-    "hasMap": "https://maps.app.goo.gl/JMVT86tY1W3Zc6e79?g_st=iw"
+    "hasMap": siteSettings.maps_url
   };
 
   return (
@@ -107,11 +114,16 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className="bg-[#FAF8F5] text-[#1A1A1A] font-sans antialiased selection:bg-[#1A1A1A] selection:text-[#FAF8F5]" suppressHydrationWarning>
-        <AuthProvider>
-          <AuthModal />
-          {children}
-        </AuthProvider>
+      <body className="bg-[#FAF8F5] text-[#1A1A1A] font-sans antialiased selection:bg-[#1A1A1A] selection:text-[#FAF8F5] overflow-x-clip" suppressHydrationWarning>
+        <SiteSettingsProvider initialSettings={siteSettings}>
+          <AuthProvider>
+            <DesignGuideProvider>
+              <AuthModal />
+              {children}
+              <WhatsAppFloatingButton />
+            </DesignGuideProvider>
+          </AuthProvider>
+        </SiteSettingsProvider>
       </body>
     </html>
   );

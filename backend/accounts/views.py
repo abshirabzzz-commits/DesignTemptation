@@ -91,7 +91,6 @@ class GoogleAuthView(APIView):
             )
 
         credential = serializer.validated_data['credential']
-        google_client_id = getattr(settings, 'GOOGLE_CLIENT_ID', None)
 
         # Basic JWT format check
         if not credential or len(credential.split('.')) != 3:
@@ -100,18 +99,36 @@ class GoogleAuthView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
+        google_client_id = (getattr(settings, 'GOOGLE_CLIENT_ID', '') or '').strip()
+
+        # Fail closed in production if Google OAuth Client ID is not configured
+        if not settings.DEBUG and not google_client_id:
+            return Response(
+                {
+                    "success": False,
+                    "message": "Google authentication is not configured on the server."
+                },
+                status=status.HTTP_503_SERVICE_UNAVAILABLE
+            )
+
         try:
             from google.oauth2 import id_token
             from google.auth.transport import requests as google_requests
             from google.auth.exceptions import GoogleAuthError
 
             request_adapter = google_requests.Request()
-            # If client_id is configured, verify audience strictly; otherwise verify signature
             idinfo = id_token.verify_oauth2_token(
                 credential,
                 request_adapter,
                 google_client_id if google_client_id else None
             )
+
+            # Enforce explicit audience match whenever Client ID is configured
+            if google_client_id and idinfo.get('aud') != google_client_id:
+                return Response(
+                    {"success": False, "message": "Invalid Google token audience."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
             # Validate issuer
             if idinfo.get('iss') not in ['accounts.google.com', 'https://accounts.google.com']:
@@ -176,11 +193,11 @@ class GoogleAuthView(APIView):
                 status=status.HTTP_200_OK
             )
 
-        except (ValueError, GoogleAuthError) as e:
+        except (ValueError, GoogleAuthError):
             return Response(
                 {
                     "success": False,
-                    "message": f"Google authentication failed: {str(e)}"
+                    "message": "Google authentication failed. Please try signing in again."
                 },
                 status=status.HTTP_400_BAD_REQUEST
             )
@@ -324,7 +341,10 @@ class AdminCustomerListView(APIView):
 
     def get(self, request):
         search_query = request.query_params.get('search', '').strip()
-        users = User.objects.all().select_related('customer_profile').prefetch_related('orders').order_by('-date_joined')
+        include_staff = request.query_params.get('include_staff', '').lower() in ('true', '1')
+        users = User.objects.all().select_related('customer_profile').order_by('-date_joined')
+        if not include_staff:
+            users = users.filter(is_staff=False, is_superuser=False)
 
         if search_query:
             users = users.filter(
@@ -347,18 +367,15 @@ class AdminCustomerDetailView(APIView):
     permission_classes = [permissions.IsAdminUser]
 
     def get(self, request, pk):
-        user = User.objects.filter(pk=pk).select_related('customer_profile').prefetch_related('orders').first()
+        user = User.objects.filter(pk=pk).select_related('customer_profile').first()
         if not user:
             return Response({"success": False, "message": "Customer not found."}, status=status.HTTP_404_NOT_FOUND)
 
         serializer = CustomerAdminSerializer(user)
-        from products.serializers import OrderSerializer
-        orders_serializer = OrderSerializer(user.orders.all().order_by('-created_at'), many=True)
 
         return Response({
             "success": True,
             "data": serializer.data,
-            "orders": orders_serializer.data
         })
 
 
@@ -366,42 +383,51 @@ class AdminDashboardOverviewView(APIView):
     permission_classes = [permissions.IsAdminUser]
 
     def get(self, request):
+        from django.db import OperationalError, ProgrammingError
         from projects.models import Project
-        from products.models import Product, Order
         from enquiries.models import ProjectEnquiry
-        from products.serializers import OrderSerializer
         from enquiries.serializers import ProjectEnquirySerializer
+        from services.models import Service
+        from reviews.models import Review
 
         total_projects = Project.objects.count()
-        total_products = Product.objects.count()
-        total_orders = Order.objects.count()
-        pending_orders = Order.objects.filter(status='Pending').count()
         total_enquiries = ProjectEnquiry.objects.count()
         pending_enquiries = ProjectEnquiry.objects.filter(status='New').count()
-        total_customers = User.objects.filter(is_staff=False).count() or User.objects.count()
+        total_customers = User.objects.filter(is_staff=False, is_superuser=False).count()
+        total_active_services = Service.objects.filter(is_active=True).count()
+        total_reviews = Review.objects.count()
+        pending_reviews = Review.objects.filter(is_approved=False).count()
 
-        # Revenue in INR
-        gross_revenue = sum(Order.objects.values_list('total_amount', flat=True))
-
-        # Recent 5 Orders
-        recent_orders_qs = Order.objects.select_related('product', 'user').order_by('-created_at')[:5]
-        recent_orders_data = OrderSerializer(recent_orders_qs, many=True).data
-
-        # Recent 5 Enquiries
-        recent_enquiries_qs = ProjectEnquiry.objects.order_by('-created_at')[:5]
-        recent_enquiries_data = ProjectEnquirySerializer(recent_enquiries_qs, many=True).data
+        # Recent 5 Enquiries (with graceful fallback if migration 0004 `source` is not yet applied)
+        try:
+            recent_enquiries_qs = list(ProjectEnquiry.objects.order_by('-created_at')[:5])
+            recent_enquiries_data = ProjectEnquirySerializer(recent_enquiries_qs, many=True).data
+        except (OperationalError, ProgrammingError):
+            recent_enquiries_qs = list(
+                ProjectEnquiry.objects.defer('source').order_by('-created_at')[:5]
+            )
+            recent_enquiries_data = [
+                {
+                    "id": e.id,
+                    "full_name": e.full_name,
+                    "email": e.email,
+                    "phone": e.phone,
+                    "project_type": e.project_type,
+                    "property_type": e.property_type,
+                    "project_location": e.project_location,
+                    "project_area": str(e.project_area) if e.project_area is not None else None,
+                    "budget_range": e.budget_range,
+                    "requirements": e.requirements,
+                    "reference_images": e.reference_images.url if e.reference_images else None,
+                    "status": e.status,
+                    "source": "website",
+                    "created_at": e.created_at.isoformat(),
+                }
+                for e in recent_enquiries_qs
+            ]
 
         # Recent activity timeline
         activities = []
-        for o in recent_orders_qs:
-            activities.append({
-                "id": f"order-{o.id}",
-                "type": "order",
-                "title": f"Order #{o.order_number}",
-                "description": f"{o.customer_name} placed an acquisition order for {o.product.name} (₹{o.total_amount:,})",
-                "timestamp": o.created_at.isoformat(),
-                "status": o.status,
-            })
         for e in recent_enquiries_qs:
             activities.append({
                 "id": f"enquiry-{e.id}",
@@ -419,15 +445,13 @@ class AdminDashboardOverviewView(APIView):
             "success": True,
             "stats": {
                 "total_projects": total_projects,
-                "total_products": total_products,
-                "total_orders": total_orders,
-                "pending_orders": pending_orders,
                 "total_enquiries": total_enquiries,
                 "pending_enquiries": pending_enquiries,
                 "total_customers": total_customers,
-                "gross_revenue": gross_revenue,
+                "total_active_services": total_active_services,
+                "total_reviews": total_reviews,
+                "pending_reviews": pending_reviews,
             },
-            "recent_orders": recent_orders_data,
             "recent_enquiries": recent_enquiries_data,
             "recent_activities": activities[:8],
         })

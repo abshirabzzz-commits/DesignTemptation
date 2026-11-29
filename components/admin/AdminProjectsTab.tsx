@@ -393,7 +393,7 @@ export function AdminProjectsTab({
                     required
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="e.g. Contemporary Villa"
+                    placeholder="e.g. Anoop, Sobha Dream Garden Project"
                     className="w-full bg-white border border-[#ECE7DF] px-3 py-2 text-xs focus:outline-none focus:border-[#171615]"
                   />
                 </div>

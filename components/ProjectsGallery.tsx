@@ -38,6 +38,8 @@ export function ProjectsGallery({ initialProjects }: ProjectsGalleryProps) {
             <button
               key={category}
               type="button"
+              data-category={category}
+              aria-pressed={isActive}
               onClick={() => setActiveCategory(category)}
               className={`px-3.5 py-2 text-xs sm:text-xs tracking-[0.14em] uppercase transition-all duration-200 cursor-pointer min-h-[42px] flex items-center focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#171615] ${
                 isActive

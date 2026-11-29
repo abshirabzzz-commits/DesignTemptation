@@ -59,23 +59,6 @@ export interface ClientItem {
   isPlaceholder?: boolean;
 }
 
-export interface ProductItem {
-  id: string;
-  slug: string;
-  name: string;
-  category: string;
-  price: string;
-  numericPrice?: number;
-  image: string;
-  imageAlt: string;
-  dimensions?: string;
-  material?: string;
-  description?: string;
-  featured?: boolean;
-  available?: boolean;
-  createdAt?: string;
-}
-
 export interface Review {
   id: string;
   quote: string;
@@ -123,63 +106,19 @@ export interface AuthUser {
   profile?: CustomerProfile;
 }
 
-export interface CartItem {
-  id: number;
-  product: number;
-  product_slug?: string;
-  product_details: ProductItem;
-  quantity: number;
-  subtotal: number;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface WishlistItem {
-  id: number;
-  product: number;
-  product_slug?: string;
-  product_details: ProductItem;
-  created_at: string;
-}
-
-export interface OrderRecord {
-  id: number;
-  order_number: string;
-  user?: number | null;
-  product: number;
-  product_details: ProductItem;
-  quantity: number;
-  unit_price: number;
-  total_amount: number;
-  currency: string;
-  customer_name: string;
-  customer_email: string;
-  customer_phone: string;
-  delivery_address: string;
-  city: string;
-  state: string;
-  postal_code: string;
-  notes?: string;
-  status: 'Pending' | 'Confirmed' | 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled';
-  created_at: string;
-  updated_at: string;
-}
-
-
 export interface AdminOverviewStats {
   total_projects: number;
-  total_products: number;
-  total_orders: number;
-  pending_orders: number;
   total_enquiries: number;
   pending_enquiries: number;
   total_customers: number;
-  gross_revenue: number;
+  total_active_services?: number;
+  total_reviews?: number;
+  pending_reviews?: number;
 }
 
 export interface RecentActivityItem {
   id: string;
-  type: 'order' | 'enquiry' | 'system';
+  type: 'enquiry' | 'system';
   title: string;
   description: string;
   timestamp: string;
@@ -188,7 +127,6 @@ export interface RecentActivityItem {
 
 export interface AdminOverviewData {
   stats: AdminOverviewStats;
-  recent_orders: OrderRecord[];
   recent_enquiries: any[];
   recent_activities: RecentActivityItem[];
 }
@@ -206,8 +144,6 @@ export interface CustomerRecord {
   postal_code: string;
   is_staff: boolean;
   date_joined: string;
-  order_count: number;
-  total_spent: number;
 }
 
 export interface SiteSettingsData {

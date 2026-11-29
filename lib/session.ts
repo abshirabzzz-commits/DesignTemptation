@@ -13,10 +13,27 @@ export const SESSION_COOKIE_NAME = "dt_session";
 export const TOKEN_COOKIE_NAME = "dt_token";
 export const DEFAULT_SESSION_DURATION = 7 * 24 * 60 * 60; // 7 days in seconds
 
-function getSessionSecret(): string {
-  // Use explicit SESSION_SECRET, fallback to DJANGO_SECRET_KEY, or safe development fallback
-  const secret = process.env.SESSION_SECRET || process.env.DJANGO_SECRET_KEY || "dt-secret-key-fallback-development-only-84920";
-  return secret;
+const DEV_FALLBACK_SECRET = "dt-secret-key-fallback-development-only-84920";
+
+export function getSessionSecret(): string {
+  const sessionSecret = process.env.SESSION_SECRET?.trim();
+  if (sessionSecret) {
+    return sessionSecret;
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "Server configuration error: SESSION_SECRET environment variable is required in production."
+    );
+  }
+
+  // Local development fallback only (never reachable when NODE_ENV === "production")
+  const djangoSecret = process.env.DJANGO_SECRET_KEY?.trim();
+  if (djangoSecret) {
+    return djangoSecret;
+  }
+
+  return DEV_FALLBACK_SECRET;
 }
 
 /**
@@ -66,7 +83,13 @@ export function verifySession(tokenString?: string | null): SessionPayload | nul
     return null;
   }
 
-  const secret = getSessionSecret();
+  let secret: string;
+  try {
+    secret = getSessionSecret();
+  } catch {
+    // Fail closed if session secret is misconfigured
+    return null;
+  }
   const expectedSignature = crypto
     .createHmac("sha256", secret)
     .update(payloadB64)

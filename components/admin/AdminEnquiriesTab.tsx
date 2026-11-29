@@ -177,7 +177,10 @@ export function AdminEnquiriesTab({
                   </td>
                   <td className="py-3.5 px-4">
                     <p className="text-[#171615] font-medium">{enq.project_type}</p>
-                    <p className="text-[10px] text-[#8C877E]">{enq.property_type}</p>
+                    <p className="text-[10px] text-[#8C877E]">
+                      {enq.property_type || "General"}
+                      {enq.source ? ` • ${enq.source.replace(/_/g, " ")}` : ""}
+                    </p>
                   </td>
                   <td className="py-3.5 px-4 text-[#5A5752]">{enq.project_location}</td>
                   <td className="py-3.5 px-4 font-medium text-[#171615]">
@@ -310,9 +313,15 @@ export function AdminEnquiriesTab({
                       {selectedEnquiry.project_area ? `${selectedEnquiry.project_area} sq.ft` : "Not specified"}
                     </p>
                   </div>
-                  <div className="col-span-2">
+                  <div>
                     <span className="text-[10px] text-[#8C877E]">Budget Range</span>
                     <p className="font-medium text-[#171615]">{selectedEnquiry.budget_range || "Flexible / Not specified"}</p>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-[#8C877E]">Source</span>
+                    <p className="font-medium text-[#171615] capitalize">
+                      {(selectedEnquiry.source || "website").replace(/_/g, " ")}
+                    </p>
                   </div>
                 </div>
               </div>

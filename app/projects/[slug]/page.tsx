@@ -8,7 +8,7 @@ import { PROJECTS, getProjectBySlug } from "@/data/content";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 
-import { getDjangoBaseUrl } from "@/lib/api";
+import { fetchProjectBySlugFromBackend } from "@/lib/projects";
 import { Project } from "@/types";
 import { SITE_URL } from "@/lib/site";
 
@@ -20,37 +20,12 @@ interface ProjectPageProps {
 }
 
 async function fetchProject(slug: string): Promise<Project | null> {
-  try {
-    const baseUrl = getDjangoBaseUrl();
-    const res = await fetch(`${baseUrl}/api/projects/${slug}/`, { next: { revalidate: 30 } });
-    if (res.ok) {
-      const p = await res.json();
-      return {
-        id: String(p.id),
-        slug: p.slug,
-        title: p.title,
-        location: p.location,
-        category: p.category,
-        propertyType: p.property_type,
-        year: p.year,
-        area: p.area,
-        shortDescription: p.short_description,
-        description: p.description,
-        designApproach: p.design_approach,
-        coverImage: p.cover_image,
-        galleryImages: p.gallery || [],
-        scope: ["Spatial Master Planning", "Interior Architecture", "Custom Millwork & Joinery Details"],
-        featured: p.featured,
-        image: p.cover_image,
-        imageAlt: p.title,
-        aspectRatio: "horizontal" as const,
-        createdAt: p.created_at,
-      };
-    }
-  } catch {
-    // fallback
+  const result = await fetchProjectBySlugFromBackend(slug);
+  if (result.ok) {
+    return result.data;
   }
-  return getProjectBySlug(slug) || null;
+  // Fallback to static catalog only when backend is unavailable
+  return getProjectBySlug(slug) ?? null;
 }
 
 export async function generateStaticParams() {
@@ -168,12 +143,20 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
 
           {/* Project Header */}
           <div className="border-b border-[#ECE7DF] pb-8 space-y-4">
-            <div className="flex flex-wrap items-center gap-3 text-xs tracking-[0.2em] uppercase text-[#8C877E] font-medium">
+            <div className="flex flex-wrap items-center gap-2.5 text-xs tracking-[0.2em] uppercase text-[#8C877E] font-medium">
               <span>{project.category}</span>
-              <span>•</span>
-              <span>{project.location}</span>
-              <span>•</span>
-              <span>{project.year}</span>
+              {project.location ? (
+                <>
+                  <span className="text-[#8C877E]/50">•</span>
+                  <span>{project.location}</span>
+                </>
+              ) : null}
+              {project.year ? (
+                <>
+                  <span className="text-[#8C877E]/50">•</span>
+                  <span>{project.year}</span>
+                </>
+              ) : null}
             </div>
 
             <h1 className="font-serif text-[32px] sm:text-5xl lg:text-6xl text-[#171615] font-light leading-[1.1] tracking-tight">
@@ -199,20 +182,10 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
             />
           </div>
 
-          {/* 9. Relevant Project Information Metadata Bar */}
           {/* Relevant Project Information Metadata Bar */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 py-6 border-y border-[#ECE7DF] bg-[#FAF8F5]">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6 py-6 border-y border-[#ECE7DF] bg-[#FAF8F5]">
             <div className="space-y-1">
-              <p className="text-[11px] sm:text-[11px] font-sans tracking-[0.22em] uppercase text-[#8C877E] font-medium">
-                Location
-              </p>
-              <p className="font-serif text-base sm:text-lg text-[#171615] font-light">
-                {project.location}
-              </p>
-            </div>
-
-            <div className="space-y-1">
-              <p className="text-[11px] sm:text-[11px] font-sans tracking-[0.22em] uppercase text-[#8C877E] font-medium">
+              <p className="text-[11px] font-sans tracking-[0.22em] uppercase text-[#8C877E] font-medium">
                 Category
               </p>
               <p className="font-serif text-base sm:text-lg text-[#171615] font-light">
@@ -221,7 +194,7 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
             </div>
 
             <div className="space-y-1">
-              <p className="text-[11px] sm:text-[11px] font-sans tracking-[0.22em] uppercase text-[#8C877E] font-medium">
+              <p className="text-[11px] font-sans tracking-[0.22em] uppercase text-[#8C877E] font-medium">
                 Property Type
               </p>
               <p className="font-serif text-base sm:text-lg text-[#171615] font-light">
@@ -229,14 +202,27 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
               </p>
             </div>
 
-            <div className="space-y-1">
-              <p className="text-[11px] sm:text-[11px] font-sans tracking-[0.22em] uppercase text-[#8C877E] font-medium">
-                Built-Up Area / Year
-              </p>
-              <p className="font-serif text-base sm:text-lg text-[#171615] font-light">
-                {project.area ? `${project.area} · ` : ""}{project.year}
-              </p>
-            </div>
+            {project.location ? (
+              <div className="space-y-1">
+                <p className="text-[11px] font-sans tracking-[0.22em] uppercase text-[#8C877E] font-medium">
+                  Location
+                </p>
+                <p className="font-serif text-base sm:text-lg text-[#171615] font-light">
+                  {project.location}
+                </p>
+              </div>
+            ) : null}
+
+            {project.area || project.year ? (
+              <div className="space-y-1">
+                <p className="text-[11px] font-sans tracking-[0.22em] uppercase text-[#8C877E] font-medium">
+                  {project.area && project.year ? "Built-Up Area / Year" : project.area ? "Built-Up Area" : "Completion Year"}
+                </p>
+                <p className="font-serif text-base sm:text-lg text-[#171615] font-light">
+                  {project.area && project.year ? `${project.area} · ${project.year}` : project.area || project.year}
+                </p>
+              </div>
+            ) : null}
           </div>
 
           {/* 6. Description & 8. Design Approach / Concept */}
@@ -298,7 +284,7 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
             <div className="space-y-4 pt-8 border-t border-[#ECE7DF]">
               <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1.5 border-b border-[#ECE7DF] pb-2.5">
                 <div className="space-y-0.5">
-                  <p className="text-[9px] sm:text-[10px] font-sans tracking-[0.24em] uppercase text-[#8C877E] font-medium">
+                  <p className="text-[11px] sm:text-xs font-sans tracking-[0.24em] uppercase text-[#8C877E] font-medium">
                     GALLERY
                   </p>
                   <h3 className="font-serif text-lg sm:text-xl text-[#171615] font-light tracking-tight">

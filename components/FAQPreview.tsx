@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Plus, ArrowRight } from "lucide-react";
 import { HOMEPAGE_FAQS } from "@/data/faqs";
+import { Reveal, RevealStagger, RevealItem } from "./ScrollReveal";
 
 export function FAQPreview() {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
@@ -38,31 +39,31 @@ export function FAQPreview() {
 
       <div className="max-w-4xl mx-auto px-4 sm:px-8 space-y-6 sm:space-y-8">
         {/* Section Header */}
-        <div className="text-center max-w-2xl mx-auto space-y-2">
+        <Reveal className="text-center max-w-2xl mx-auto space-y-2">
           <p className="text-xs sm:text-[11px] font-sans tracking-[0.22em] sm:tracking-[0.28em] uppercase font-semibold text-[#8C877E]">
             INQUIRIES & CLARITY
           </p>
           <h2
             id="faq-preview-heading"
-            className="font-serif text-[32px] sm:text-3xl lg:text-4xl font-light text-[#171615] tracking-tight"
+            className="font-serif text-[28px] sm:text-3xl lg:text-4xl font-light text-[#171615] tracking-tight"
           >
             Frequently Asked Questions
           </h2>
-          <p className="text-[15.5px] sm:text-sm text-[#5A5752] font-light leading-relaxed">
+          <p className="text-[14px] sm:text-sm text-[#5A5752] font-light leading-relaxed">
             Answers to common queries regarding architectural scopes and commissions.
           </p>
-        </div>
+        </Reveal>
 
         {/* Compact Accordion Questions */}
-        <div className="space-y-3 sm:space-y-3.5">
+        <RevealStagger className="space-y-3 sm:space-y-3.5">
           {HOMEPAGE_FAQS.map((faq, index) => {
             const isOpen = openIndex === index;
             const contentId = `faq-preview-panel-${faq.id}`;
             const buttonId = `faq-preview-btn-${faq.id}`;
 
             return (
+              <RevealItem key={faq.id}>
               <div
-                key={faq.id}
                 className={`border transition-all duration-200 ${
                   isOpen
                     ? "bg-white border-[#171615]/50 shadow-[0_4px_16px_rgba(23,22,21,0.04)]"
@@ -78,7 +79,7 @@ export function FAQPreview() {
                   className="w-full min-h-[50px] p-4 sm:p-5 flex items-center justify-between gap-3 text-left group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#171615] cursor-pointer"
                 >
                   <span
-                    className={`font-serif text-[18px] sm:text-lg transition-colors leading-snug ${
+                    className={`font-serif text-[16.5px] sm:text-lg transition-colors leading-snug ${
                       isOpen
                         ? "text-[#171615] font-normal"
                         : "text-[#171615] font-light group-hover:text-[#5A5752]"
@@ -117,9 +118,10 @@ export function FAQPreview() {
                   </p>
                 </div>
               </div>
+              </RevealItem>
             );
           })}
-        </div>
+        </RevealStagger>
 
         {/* View All FAQs Secondary Action Button */}
         <div className="text-center pt-2">

@@ -2,7 +2,7 @@
 
 import React, { useState, useSyncExternalStore, ChangeEvent, FormEvent } from "react";
 import Link from "next/link";
-import { CheckCircle2, AlertCircle, Upload, X, Loader2, ArrowRight } from "lucide-react";
+import { CheckCircle2, AlertCircle, Upload, X, Loader2, ArrowRight, Lock, ChevronDown } from "lucide-react";
 
 interface FormDataState {
   fullName: string;
@@ -48,6 +48,7 @@ const BUDGET_RANGES = [
   "₹10–25 Lakhs",
   "₹25–50 Lakhs",
   "₹50 Lakhs+",
+  "Not Decided Yet",
 ];
 
 const emptySubscribe = () => () => {};
@@ -76,6 +77,7 @@ export function ProjectEnquiryForm() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [isEmailDelayed, setIsEmailDelayed] = useState(false);
 
   const handleInputChange = (
     e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
@@ -178,6 +180,7 @@ export function ProjectEnquiryForm() {
         data.append("budget_range", formData.budgetRange);
       }
       data.append("requirements", formData.requirements.trim());
+      data.append("source", "contact_page");
 
       if (selectedFile) {
         data.append("reference_images", selectedFile);
@@ -194,6 +197,7 @@ export function ProjectEnquiryForm() {
       const result = await res.json().catch(() => null);
 
       if (res.ok && result?.success) {
+        setIsEmailDelayed(result?.emailSent === false || result?.deliveryAlert === "EMAIL_DELAYED");
         setIsSuccess(true);
       } else if (res.status === 400 && result?.errors) {
         // Map backend field errors to inline errors
@@ -275,45 +279,32 @@ export function ProjectEnquiryForm() {
     setSelectedFile(null);
     setErrors({});
     setIsSuccess(false);
+    setIsEmailDelayed(false);
   };
 
   // SSR SKELETON (Prevents extension-induced hydration mismatch on input fields)
   if (!isMounted) {
     return (
-      <div className="bg-white border border-[#ECE7DF] p-6 sm:p-10 space-y-8 animate-pulse" suppressHydrationWarning>
-        <div className="space-y-2 border-b border-[#ECE7DF] pb-5">
-          <div className="h-2.5 w-24 bg-[#ECE7DF]" />
-          <div className="h-7 w-44 bg-[#ECE7DF]" />
-          <div className="h-3.5 w-72 bg-[#ECE7DF]" />
+      <div
+        className="rounded-2xl bg-[#16120E]/68 backdrop-blur-xl border border-[#D4B58E]/35 p-6 sm:p-8 lg:p-9 space-y-6 animate-pulse shadow-[0_24px_60px_rgba(0,0,0,0.5)]"
+        suppressHydrationWarning
+      >
+        <div className="space-y-2 border-b border-white/10 pb-5">
+          <div className="h-2.5 w-28 bg-white/15 rounded" />
+          <div className="h-8 w-44 bg-white/15 rounded" />
+          <div className="h-3.5 w-72 bg-white/10 rounded" />
         </div>
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
-            <div className="space-y-1.5" suppressHydrationWarning>
-              <div className="h-3 w-20 bg-[#ECE7DF]" />
-              <div className="w-full h-10 bg-[#FAF8F5] border border-[#ECE7DF]" />
-            </div>
-            <div className="space-y-1.5" suppressHydrationWarning>
-              <div className="h-3 w-24 bg-[#ECE7DF]" />
-              <div className="w-full h-10 bg-[#FAF8F5] border border-[#ECE7DF]" />
-            </div>
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="h-11 bg-white/[0.06] border border-white/10 rounded-lg" />
+            <div className="h-11 bg-white/[0.06] border border-white/10 rounded-lg" />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
-            <div className="space-y-1.5" suppressHydrationWarning>
-              <div className="h-3 w-28 bg-[#ECE7DF]" />
-              <div className="w-full h-10 bg-[#FAF8F5] border border-[#ECE7DF]" />
-            </div>
-            <div className="space-y-1.5" suppressHydrationWarning>
-              <div className="h-3 w-24 bg-[#ECE7DF]" />
-              <div className="w-full h-10 bg-[#FAF8F5] border border-[#ECE7DF]" />
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="h-11 bg-white/[0.06] border border-white/10 rounded-lg" />
+            <div className="h-11 bg-white/[0.06] border border-white/10 rounded-lg" />
           </div>
-          <div className="space-y-1.5" suppressHydrationWarning>
-            <div className="h-3 w-32 bg-[#ECE7DF]" />
-            <div className="w-full h-24 bg-[#FAF8F5] border border-[#ECE7DF]" />
-          </div>
-          <div className="pt-2">
-            <div className="w-48 h-12 bg-[#171615]" />
-          </div>
+          <div className="h-24 bg-white/[0.06] border border-white/10 rounded-lg" />
+          <div className="h-12 w-full bg-[#D4B58E]/40 rounded-full" />
         </div>
       </div>
     );
@@ -322,34 +313,39 @@ export function ProjectEnquiryForm() {
   // SUCCESS STATE
   if (isSuccess) {
     return (
-      <div className="bg-white border border-[#ECE7DF] p-8 sm:p-12 space-y-6 animate-in fade-in duration-300">
-        <div className="w-12 h-12 rounded-full bg-[#171615] text-[#FAF8F5] flex items-center justify-center">
-          <CheckCircle2 className="w-6 h-6 stroke-[1.5]" />
+      <div className="rounded-2xl bg-[#16120E]/72 backdrop-blur-xl border border-[#D4B58E]/35 p-8 sm:p-10 space-y-6 text-[#FAF8F5] shadow-[0_24px_60px_rgba(0,0,0,0.55)] animate-in fade-in duration-300">
+        <div className="w-12 h-12 rounded-full bg-[#D4B58E] text-[#171615] flex items-center justify-center shadow-[0_4px_18px_rgba(212,181,142,0.3)]">
+          <CheckCircle2 className="w-6 h-6 stroke-[1.75]" />
         </div>
 
         <div className="space-y-2">
-          <p className="text-[11px] font-sans tracking-[0.22em] uppercase text-[#8C877E] font-medium">
+          <p className="text-[11px] font-sans tracking-[0.22em] uppercase text-[#D4B58E] font-medium">
             Enquiry Received
           </p>
-          <h2 className="font-serif text-2xl sm:text-3xl text-[#171615] font-light">
+          <h2 className="font-serif text-2xl sm:text-3xl text-[#FAF8F5] font-light">
             Thank you for contacting DESIGN TEMPTATION.
           </h2>
         </div>
 
-        <div className="text-sm sm:text-base text-[#5A5752] font-light leading-relaxed space-y-3 border-t border-[#ECE7DF] pt-5">
+        <div className="text-sm sm:text-base text-[#DFD9CF]/85 font-light leading-relaxed space-y-3 border-t border-white/10 pt-5">
           <p>
             Your project enquiry has been received. Our team will review your requirements and get back to you.
           </p>
-          <p className="text-xs text-[#8C877E]">
+          {isEmailDelayed && (
+            <p className="text-xs text-[#D4B58E] bg-white/[0.06] border border-[#D4B58E]/30 rounded-lg px-3 py-2">
+              Note: Your request was saved in our studio system, though email notification is currently delayed.
+            </p>
+          )}
+          <p className="text-xs text-[#9E9388]">
             A design director will review your architectural parameters and connect via phone or
             email within 1–2 business days.
           </p>
         </div>
 
-        <div className="pt-4 border-t border-[#ECE7DF] flex flex-wrap gap-3 items-center">
+        <div className="pt-4 border-t border-white/10 flex flex-wrap gap-3 items-center">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 px-6 py-3.5 bg-[#171615] text-[#FAF8F5] text-xs font-medium uppercase tracking-[0.14em] hover:bg-[#32302D] transition-colors"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#D4B58E] text-[#171615] text-xs font-semibold uppercase tracking-[0.14em] hover:bg-[#E0C49E] transition-colors"
           >
             <span>BACK TO HOME</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -357,7 +353,7 @@ export function ProjectEnquiryForm() {
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-2 px-6 py-3.5 border border-[#ECE7DF] text-[#171615] text-xs font-medium uppercase tracking-[0.14em] hover:bg-[#FAF8F5] transition-colors"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-[#D4B58E]/50 text-[#FAF8F5] text-xs font-medium uppercase tracking-[0.14em] hover:bg-white/10 transition-colors cursor-pointer"
           >
             <span>Submit Another Enquiry</span>
           </button>
@@ -367,30 +363,38 @@ export function ProjectEnquiryForm() {
   }
 
   return (
-    <div className="bg-white border border-[#ECE7DF] p-6 sm:p-10 space-y-8" suppressHydrationWarning>
+    <div
+      className="relative overflow-hidden rounded-2xl bg-[#16120E]/68 backdrop-blur-xl backdrop-saturate-150 border border-[#D4B58E]/35 p-6 sm:p-8 space-y-5 text-[#FAF8F5] shadow-[0_24px_60px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.1)]"
+      suppressHydrationWarning
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-white/[0.05] to-transparent"
+      />
+
       {/* Form Header */}
-      <div className="space-y-2 border-b border-[#ECE7DF] pb-5">
-        <div className="inline-flex items-center gap-2 text-[10px] tracking-[0.24em] uppercase text-[#8C877E] font-medium">
-          <span>Project Brief</span>
+      <div className="relative z-10 space-y-1.5 border-b border-white/10 pb-4">
+        <div className="flex items-center gap-3 text-[10.5px] tracking-[0.26em] uppercase text-[#D4B58E] font-medium">
+          <span>SEND US A MESSAGE</span>
+          <span className="w-12 h-[1px] bg-gradient-to-r from-[#D4B58E]/50 to-transparent" aria-hidden="true" />
         </div>
-        <h2 className="font-serif text-2xl sm:text-3xl text-[#171615] font-light">
-          Project Enquiry
+        <h2 className="font-serif text-3xl sm:text-[34px] text-[#FAF8F5] font-light leading-tight">
+          Enquiry Form
         </h2>
-        <p className="text-xs sm:text-sm text-[#5A5752] font-light leading-relaxed">
-          Provide your project specifics below. Every submission is reviewed directly by our design
-          partners.
+        <p className="text-xs sm:text-sm text-[#DFD9CF]/80 font-light leading-relaxed">
+          Tell us about your project, and we&apos;ll get back to you soon.
         </p>
       </div>
 
       {/* General Error Banner */}
       {errors.general && (
-        <div className="p-4 bg-[#FBF2F0] border border-[#E8C4BE] text-[#9A2D1F] text-xs flex items-start gap-3">
+        <div className="relative z-10 p-3.5 rounded-lg bg-[#9A2D1F]/30 border border-[#E8C4BE]/35 text-[#FADBD8] text-xs flex items-start gap-3">
           <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
           <p className="leading-relaxed">{errors.general}</p>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-6" suppressHydrationWarning>
+      <form onSubmit={handleSubmit} noValidate className="relative z-10 space-y-4" suppressHydrationWarning>
         {/* Anti-spam honeypot trap field (hidden from genuine users) */}
         <div className="hidden" aria-hidden="true" style={{ display: "none" }}>
           <label htmlFor="_hp_website">Leave this blank</label>
@@ -406,14 +410,14 @@ export function ProjectEnquiryForm() {
         </div>
 
         {/* ROW 1: Full Name & Email */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* 1. Full Name */}
-          <div className="space-y-1.5" suppressHydrationWarning>
+          <div className="min-w-0 space-y-1.5" suppressHydrationWarning>
             <label
               htmlFor="fullName"
-              className="block text-[13px] sm:text-xs font-sans uppercase tracking-[0.14em] sm:tracking-[0.15em] text-[#171615] font-semibold"
+              className="block text-[11px] font-sans uppercase tracking-[0.14em] text-[#DFD9CF]/90 font-medium"
             >
-              Full Name <span className="text-[#9A2D1F]">*</span>
+              Your Name <span className="text-[#D4B58E]">*</span>
             </label>
             <input
               type="text"
@@ -421,23 +425,23 @@ export function ProjectEnquiryForm() {
               name="fullName"
               value={formData.fullName}
               onChange={handleInputChange}
-              placeholder="e.g. Rahul Verma"
-              className={`w-full px-3.5 py-3 sm:py-2.5 bg-[#FAF8F5] border text-base sm:text-sm text-[#171615] placeholder-[#A39E95] transition-colors focus:bg-white focus:outline-none focus:border-[#171615] ${
-                errors.fullName ? "border-[#9A2D1F]" : "border-[#ECE7DF]"
+              placeholder="Enter your name"
+              className={`w-full h-11 px-3.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.09] border text-base sm:text-sm text-[#FAF8F5] placeholder-[#DFD9CF]/45 transition-colors focus:bg-white/[0.11] focus:outline-none focus:border-[#D4B58E] ${
+                errors.fullName ? "border-[#E07A6B]" : "border-white/15"
               }`}
             />
             {errors.fullName && (
-              <p className="text-xs sm:text-[11px] text-[#9A2D1F] tracking-wide mt-1">{errors.fullName}</p>
+              <p className="text-xs sm:text-[11px] text-[#F5B7B1] tracking-wide mt-1">{errors.fullName}</p>
             )}
           </div>
 
           {/* 2. Email */}
-          <div className="space-y-1.5" suppressHydrationWarning>
+          <div className="min-w-0 space-y-1.5" suppressHydrationWarning>
             <label
               htmlFor="email"
-              className="block text-[13px] sm:text-xs font-sans uppercase tracking-[0.14em] sm:tracking-[0.15em] text-[#171615] font-semibold"
+              className="block text-[11px] font-sans uppercase tracking-[0.14em] text-[#DFD9CF]/90 font-medium"
             >
-              Email Address <span className="text-[#9A2D1F]">*</span>
+              Your Email <span className="text-[#D4B58E]">*</span>
             </label>
             <input
               type="email"
@@ -445,26 +449,26 @@ export function ProjectEnquiryForm() {
               name="email"
               value={formData.email}
               onChange={handleInputChange}
-              placeholder="e.g. rahul@example.com"
-              className={`w-full px-3.5 py-3 sm:py-2.5 bg-[#FAF8F5] border text-base sm:text-sm text-[#171615] placeholder-[#A39E95] transition-colors focus:bg-white focus:outline-none focus:border-[#171615] ${
-                errors.email ? "border-[#9A2D1F]" : "border-[#ECE7DF]"
+              placeholder="Enter your email"
+              className={`w-full h-11 px-3.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.09] border text-base sm:text-sm text-[#FAF8F5] placeholder-[#DFD9CF]/45 transition-colors focus:bg-white/[0.11] focus:outline-none focus:border-[#D4B58E] ${
+                errors.email ? "border-[#E07A6B]" : "border-white/15"
               }`}
             />
             {errors.email && (
-              <p className="text-xs sm:text-[11px] text-[#9A2D1F] tracking-wide mt-1">{errors.email}</p>
+              <p className="text-xs sm:text-[11px] text-[#F5B7B1] tracking-wide mt-1">{errors.email}</p>
             )}
           </div>
         </div>
 
         {/* ROW 2: Phone & Project Location */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* 3. Phone / WhatsApp */}
-          <div className="space-y-1.5" suppressHydrationWarning>
+          <div className="min-w-0 space-y-1.5" suppressHydrationWarning>
             <label
               htmlFor="phone"
-              className="block text-[13px] sm:text-xs font-sans uppercase tracking-[0.14em] sm:tracking-[0.15em] text-[#171615] font-semibold"
+              className="block text-[11px] font-sans uppercase tracking-[0.14em] text-[#DFD9CF]/90 font-medium"
             >
-              Phone / WhatsApp <span className="text-[#9A2D1F]">*</span>
+              Phone Number <span className="text-[#D4B58E]">*</span>
             </label>
             <input
               type="tel"
@@ -472,23 +476,23 @@ export function ProjectEnquiryForm() {
               name="phone"
               value={formData.phone}
               onChange={handleInputChange}
-              placeholder="+91 98765 43210"
-              className={`w-full px-3.5 py-3 sm:py-2.5 bg-[#FAF8F5] border text-base sm:text-sm text-[#171615] placeholder-[#A39E95] transition-colors focus:bg-white focus:outline-none focus:border-[#171615] ${
-                errors.phone ? "border-[#9A2D1F]" : "border-[#ECE7DF]"
+              placeholder="9876543210"
+              className={`w-full h-11 px-3.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.09] border text-base sm:text-sm text-[#FAF8F5] placeholder-[#DFD9CF]/45 transition-colors focus:bg-white/[0.11] focus:outline-none focus:border-[#D4B58E] ${
+                errors.phone ? "border-[#E07A6B]" : "border-white/15"
               }`}
             />
             {errors.phone && (
-              <p className="text-xs sm:text-[11px] text-[#9A2D1F] tracking-wide mt-1">{errors.phone}</p>
+              <p className="text-xs sm:text-[11px] text-[#F5B7B1] tracking-wide mt-1">{errors.phone}</p>
             )}
           </div>
 
           {/* 6. Project Location */}
-          <div className="space-y-1.5" suppressHydrationWarning>
+          <div className="min-w-0 space-y-1.5" suppressHydrationWarning>
             <label
               htmlFor="projectLocation"
-              className="block text-[13px] sm:text-xs font-sans uppercase tracking-[0.14em] sm:tracking-[0.15em] text-[#171615] font-semibold"
+              className="block text-[11px] font-sans uppercase tracking-[0.14em] text-[#DFD9CF]/90 font-medium"
             >
-              Project Location <span className="text-[#9A2D1F]">*</span>
+              Project Location <span className="text-[#D4B58E]">*</span>
             </label>
             <input
               type="text"
@@ -497,12 +501,12 @@ export function ProjectEnquiryForm() {
               value={formData.projectLocation}
               onChange={handleInputChange}
               placeholder="e.g. Koramangala, Bengaluru"
-              className={`w-full px-3.5 py-3 sm:py-2.5 bg-[#FAF8F5] border text-base sm:text-sm text-[#171615] placeholder-[#A39E95] transition-colors focus:bg-white focus:outline-none focus:border-[#171615] ${
-                errors.projectLocation ? "border-[#9A2D1F]" : "border-[#ECE7DF]"
+              className={`w-full h-11 px-3.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.09] border text-base sm:text-sm text-[#FAF8F5] placeholder-[#DFD9CF]/45 transition-colors focus:bg-white/[0.11] focus:outline-none focus:border-[#D4B58E] ${
+                errors.projectLocation ? "border-[#E07A6B]" : "border-white/15"
               }`}
             />
             {errors.projectLocation && (
-              <p className="text-xs sm:text-[11px] text-[#9A2D1F] tracking-wide mt-1">
+              <p className="text-xs sm:text-[11px] text-[#F5B7B1] tracking-wide mt-1">
                 {errors.projectLocation}
               </p>
             )}
@@ -510,14 +514,14 @@ export function ProjectEnquiryForm() {
         </div>
 
         {/* ROW 3: Project Type & Property Type */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* 4. Project Type */}
-          <div className="space-y-1.5" suppressHydrationWarning>
+          <div className="min-w-0 space-y-1.5" suppressHydrationWarning>
             <label
               htmlFor="projectType"
-              className="block text-[13px] sm:text-xs font-sans uppercase tracking-[0.14em] sm:tracking-[0.15em] text-[#171615] font-semibold"
+              className="block text-[11px] font-sans uppercase tracking-[0.14em] text-[#DFD9CF]/90 font-medium"
             >
-              Project Type <span className="text-[#9A2D1F]">*</span>
+              Project Type <span className="text-[#D4B58E]">*</span>
             </label>
             <div className="relative">
               <select
@@ -525,35 +529,33 @@ export function ProjectEnquiryForm() {
                 name="projectType"
                 value={formData.projectType}
                 onChange={handleInputChange}
-                className={`w-full px-3.5 py-3 sm:py-2.5 bg-[#FAF8F5] border text-base sm:text-sm text-[#171615] transition-colors focus:bg-white focus:outline-none focus:border-[#171615] appearance-none ${
-                  errors.projectType ? "border-[#9A2D1F]" : "border-[#ECE7DF]"
-                }`}
+                className={`w-full h-11 px-3.5 pr-9 rounded-lg bg-white/[0.06] hover:bg-white/[0.09] border text-base sm:text-sm transition-colors focus:bg-white/[0.11] focus:outline-none focus:border-[#D4B58E] appearance-none ${
+                  formData.projectType ? "text-[#FAF8F5]" : "text-[#DFD9CF]/55"
+                } ${errors.projectType ? "border-[#E07A6B]" : "border-white/15"}`}
               >
-                <option value="">Select Project Scope</option>
+                <option value="" className="bg-[#171615] text-[#FAF8F5]">
+                  Select project type
+                </option>
                 {PROJECT_TYPES.map((type) => (
-                  <option key={type} value={type}>
+                  <option key={type} value={type} className="bg-[#171615] text-[#FAF8F5]">
                     {type}
                   </option>
                 ))}
               </select>
-              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#5A5752]">
-                <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 20 20">
-                  <path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" />
-                </svg>
-              </div>
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#D4B58E]" />
             </div>
             {errors.projectType && (
-              <p className="text-xs sm:text-[11px] text-[#9A2D1F] tracking-wide mt-1">{errors.projectType}</p>
+              <p className="text-xs sm:text-[11px] text-[#F5B7B1] tracking-wide mt-1">{errors.projectType}</p>
             )}
           </div>
 
           {/* 5. Property Type */}
-          <div className="space-y-1.5" suppressHydrationWarning>
+          <div className="min-w-0 space-y-1.5" suppressHydrationWarning>
             <label
               htmlFor="propertyType"
-              className="block text-[13px] sm:text-xs font-sans uppercase tracking-[0.14em] sm:tracking-[0.15em] text-[#171615] font-semibold"
+              className="block text-[11px] font-sans uppercase tracking-[0.14em] text-[#DFD9CF]/90 font-medium"
             >
-              Property Type <span className="text-[#9A2D1F]">*</span>
+              Property Type <span className="text-[#D4B58E]">*</span>
             </label>
             <div className="relative">
               <select
@@ -561,25 +563,23 @@ export function ProjectEnquiryForm() {
                 name="propertyType"
                 value={formData.propertyType}
                 onChange={handleInputChange}
-                className={`w-full px-3.5 py-3 sm:py-2.5 bg-[#FAF8F5] border text-base sm:text-sm text-[#171615] transition-colors focus:bg-white focus:outline-none focus:border-[#171615] appearance-none ${
-                  errors.propertyType ? "border-[#9A2D1F]" : "border-[#ECE7DF]"
-                }`}
+                className={`w-full h-11 px-3.5 pr-9 rounded-lg bg-white/[0.06] hover:bg-white/[0.09] border text-base sm:text-sm transition-colors focus:bg-white/[0.11] focus:outline-none focus:border-[#D4B58E] appearance-none ${
+                  formData.propertyType ? "text-[#FAF8F5]" : "text-[#DFD9CF]/55"
+                } ${errors.propertyType ? "border-[#E07A6B]" : "border-white/15"}`}
               >
-                <option value="">Select Property Typology</option>
+                <option value="" className="bg-[#171615] text-[#FAF8F5]">
+                  Select property type
+                </option>
                 {PROPERTY_TYPES.map((type) => (
-                  <option key={type} value={type}>
+                  <option key={type} value={type} className="bg-[#171615] text-[#FAF8F5]">
                     {type}
                   </option>
                 ))}
               </select>
-              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#5A5752]">
-                <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 20 20">
-                  <path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" />
-                </svg>
-              </div>
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#D4B58E]" />
             </div>
             {errors.propertyType && (
-              <p className="text-xs sm:text-[11px] text-[#9A2D1F] tracking-wide mt-1">
+              <p className="text-xs sm:text-[11px] text-[#F5B7B1] tracking-wide mt-1">
                 {errors.propertyType}
               </p>
             )}
@@ -587,14 +587,14 @@ export function ProjectEnquiryForm() {
         </div>
 
         {/* ROW 4: Approximate Area & Budget Range */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* 7. Approximate Project Area */}
-          <div className="space-y-1.5" suppressHydrationWarning>
+          <div className="min-w-0 space-y-1.5" suppressHydrationWarning>
             <label
               htmlFor="projectArea"
-              className="block text-[13px] sm:text-xs font-sans uppercase tracking-[0.14em] sm:tracking-[0.15em] text-[#171615] font-semibold"
+              className="block text-[11px] font-sans uppercase tracking-[0.14em] text-[#DFD9CF]/90 font-medium"
             >
-              Approx. Area (sq.ft) <span className="text-[#8C877E] font-normal">(Optional)</span>
+              Approx. Area (sq.ft) <span className="text-[#9E9388] font-normal">(Optional)</span>
             </label>
             <input
               type="number"
@@ -605,17 +605,17 @@ export function ProjectEnquiryForm() {
               min="100"
               step="50"
               placeholder="e.g. 2400"
-              className="w-full px-3.5 py-3 sm:py-2.5 bg-[#FAF8F5] border border-[#ECE7DF] text-base sm:text-sm text-[#171615] placeholder-[#A39E95] transition-colors focus:bg-white focus:outline-none focus:border-[#171615]"
+              className="w-full h-11 px-3.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.09] border border-white/15 text-base sm:text-sm text-[#FAF8F5] placeholder-[#DFD9CF]/45 transition-colors focus:bg-white/[0.11] focus:outline-none focus:border-[#D4B58E]"
             />
           </div>
 
           {/* 8. Budget Range */}
-          <div className="space-y-1.5" suppressHydrationWarning>
+          <div className="min-w-0 space-y-1.5" suppressHydrationWarning>
             <label
               htmlFor="budgetRange"
-              className="block text-[13px] sm:text-xs font-sans uppercase tracking-[0.14em] sm:tracking-[0.15em] text-[#171615] font-semibold"
+              className="block text-[11px] font-sans uppercase tracking-[0.14em] text-[#DFD9CF]/90 font-medium"
             >
-              Budget Range <span className="text-[#8C877E] font-normal">(Optional)</span>
+              Budget Range <span className="text-[#9E9388] font-normal">(Optional)</span>
             </label>
             <div className="relative">
               <select
@@ -623,20 +623,20 @@ export function ProjectEnquiryForm() {
                 name="budgetRange"
                 value={formData.budgetRange}
                 onChange={handleInputChange}
-                className="w-full px-3.5 py-3 sm:py-2.5 bg-[#FAF8F5] border border-[#ECE7DF] text-base sm:text-sm text-[#171615] transition-colors focus:bg-white focus:outline-none focus:border-[#171615] appearance-none"
+                className={`w-full h-11 px-3.5 pr-9 rounded-lg bg-white/[0.06] hover:bg-white/[0.09] border border-white/15 text-base sm:text-sm transition-colors focus:bg-white/[0.11] focus:outline-none focus:border-[#D4B58E] appearance-none ${
+                  formData.budgetRange ? "text-[#FAF8F5]" : "text-[#DFD9CF]/55"
+                }`}
               >
-                <option value="">Select Anticipated Investment</option>
+                <option value="" className="bg-[#171615] text-[#FAF8F5]">
+                  Select anticipated investment
+                </option>
                 {BUDGET_RANGES.map((range) => (
-                  <option key={range} value={range}>
+                  <option key={range} value={range} className="bg-[#171615] text-[#FAF8F5]">
                     {range}
                   </option>
                 ))}
               </select>
-              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#5A5752]">
-                <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 20 20">
-                  <path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" />
-                </svg>
-              </div>
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#D4B58E]" />
             </div>
           </div>
         </div>
@@ -645,23 +645,23 @@ export function ProjectEnquiryForm() {
         <div className="space-y-1.5" suppressHydrationWarning>
           <label
             htmlFor="requirements"
-            className="block text-[13px] sm:text-xs font-sans uppercase tracking-[0.14em] sm:tracking-[0.15em] text-[#171615] font-semibold"
+            className="block text-[11px] font-sans uppercase tracking-[0.14em] text-[#DFD9CF]/90 font-medium"
           >
-            Project Requirements <span className="text-[#9A2D1F]">*</span>
+            Project Requirements <span className="text-[#D4B58E]">*</span>
           </label>
           <textarea
             id="requirements"
             name="requirements"
-            rows={4}
+            rows={3}
             value={formData.requirements}
             onChange={handleInputChange}
-            placeholder="Tell us briefly about your project, requirements, preferred style, timeline, etc."
-            className={`w-full p-3.5 bg-[#FAF8F5] border text-base sm:text-sm text-[#171615] placeholder-[#A39E95] transition-colors focus:bg-white focus:outline-none focus:border-[#171615] resize-y ${
-              errors.requirements ? "border-[#9A2D1F]" : "border-[#ECE7DF]"
+            placeholder="Tell us about your project..."
+            className={`w-full p-3.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.09] border text-base sm:text-sm text-[#FAF8F5] placeholder-[#DFD9CF]/45 transition-colors focus:bg-white/[0.11] focus:outline-none focus:border-[#D4B58E] resize-y ${
+              errors.requirements ? "border-[#E07A6B]" : "border-white/15"
             }`}
           />
           {errors.requirements && (
-            <p className="text-xs sm:text-[11px] text-[#9A2D1F] tracking-wide mt-1">{errors.requirements}</p>
+            <p className="text-xs sm:text-[11px] text-[#F5B7B1] tracking-wide mt-1">{errors.requirements}</p>
           )}
         </div>
 
@@ -669,13 +669,13 @@ export function ProjectEnquiryForm() {
         <div className="space-y-2" suppressHydrationWarning>
           <label
             htmlFor="referenceImages"
-            className="block text-[13px] sm:text-xs font-sans uppercase tracking-[0.14em] sm:tracking-[0.15em] text-[#171615] font-semibold"
+            className="block text-[11px] font-sans uppercase tracking-[0.14em] text-[#DFD9CF]/90 font-medium"
           >
-            Reference Images <span className="text-[#8C877E] font-normal">(Optional)</span>
+            Reference Images <span className="text-[#9E9388] font-normal">(Optional)</span>
           </label>
 
           {!selectedFile ? (
-            <div className="relative border border-dashed border-[#D2CCC2] p-5 sm:p-6 text-center bg-[#FAF8F5] hover:bg-[#F4F1EA] transition-colors cursor-pointer group">
+            <div className="relative rounded-lg border border-dashed border-white/20 p-4 sm:p-5 text-center bg-white/[0.04] hover:bg-white/[0.07] transition-colors cursor-pointer group">
               <input
                 type="file"
                 id="referenceImages"
@@ -684,27 +684,27 @@ export function ProjectEnquiryForm() {
                 onChange={handleFileChange}
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
               />
-              <div className="flex flex-col items-center gap-1.5 pointer-events-none">
-                <Upload className="w-5 h-5 text-[#8C877E] group-hover:text-[#171615] transition-colors stroke-[1.5]" />
-                <p className="text-xs text-[#171615] font-medium">
+              <div className="flex flex-col items-center gap-1 pointer-events-none">
+                <Upload className="w-4 h-4 text-[#D4B58E] transition-colors stroke-[1.6]" />
+                <p className="text-xs text-[#FAF8F5]/90 font-medium">
                   Upload architectural drawings, floor plans, or moodboard images
                 </p>
-                <p className="text-[11px] text-[#8C877E]">
-                  Accepted formats: JPG, JPEG, PNG, WEBP (Max 15MB)
+                <p className="text-[11px] text-[#9E9388]">
+                  JPG, JPEG, PNG, WEBP (Max 15MB)
                 </p>
               </div>
             </div>
           ) : (
-            <div className="flex items-center justify-between p-3.5 bg-[#FAF8F5] border border-[#ECE7DF]">
+            <div className="flex items-center justify-between p-3.5 rounded-lg bg-white/[0.06] border border-white/15">
               <div className="flex items-center gap-3 overflow-hidden">
-                <div className="w-8 h-8 bg-[#ECE7DF] flex items-center justify-center flex-shrink-0 text-[10px] uppercase font-bold text-[#5A5752]">
+                <div className="w-8 h-8 rounded bg-[#D4B58E]/20 flex items-center justify-center flex-shrink-0 text-[10px] uppercase font-bold text-[#D4B58E]">
                   IMG
                 </div>
                 <div className="truncate">
-                  <p className="text-xs font-medium text-[#171615] truncate">
+                  <p className="text-xs font-medium text-[#FAF8F5] truncate">
                     {selectedFile.name}
                   </p>
-                  <p className="text-[10px] text-[#8C877E]">
+                  <p className="text-[10px] text-[#9E9388]">
                     {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
                   </p>
                 </div>
@@ -712,7 +712,7 @@ export function ProjectEnquiryForm() {
               <button
                 type="button"
                 onClick={removeSelectedFile}
-                className="p-1.5 text-[#8C877E] hover:text-[#9A2D1F] transition-colors"
+                className="p-1.5 text-[#9E9388] hover:text-[#F5B7B1] transition-colors cursor-pointer"
                 title="Remove file"
               >
                 <X className="w-4 h-4" />
@@ -721,12 +721,12 @@ export function ProjectEnquiryForm() {
           )}
         </div>
 
-        {/* Submit Button */}
-        <div className="pt-2">
+        {/* Submit Button & Privacy Reassurance */}
+        <div className="pt-2 space-y-3">
           <button
             type="submit"
             disabled={isSubmitting}
-            className="btn-primary w-full sm:w-auto !h-[48px] !min-h-[48px] !px-9 disabled:opacity-60 disabled:cursor-not-allowed group"
+            className="w-full h-12 min-h-[48px] px-8 rounded-full bg-gradient-to-r from-[#C5A880] via-[#D8BC94] to-[#C5A880] hover:brightness-105 active:scale-[0.99] text-[#171615] font-sans text-xs font-semibold tracking-[0.14em] uppercase transition-all duration-300 shadow-[0_6px_24px_rgba(212,181,142,0.28)] flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer group"
           >
             {isSubmitting ? (
               <>
@@ -735,11 +735,16 @@ export function ProjectEnquiryForm() {
               </>
             ) : (
               <>
-                <span>SUBMIT ENQUIRY</span>
-                <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+                <span>Send Message</span>
+                <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
               </>
             )}
           </button>
+
+          <p className="flex items-center justify-center gap-1.5 text-[11.5px] text-[#9E9388] font-light">
+            <Lock className="w-3 h-3 text-[#D4B58E]" aria-hidden="true" />
+            <span>Your information is safe with us</span>
+          </p>
         </div>
       </form>
     </div>

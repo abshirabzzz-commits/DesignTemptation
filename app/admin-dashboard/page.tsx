@@ -9,15 +9,12 @@ import {
   AdminOverviewData,
   AdminProjectRecord,
   CustomerRecord,
-  OrderRecord,
   AdminReviewRecord,
   AdminServiceRecord,
 } from "@/types";
 import {
   apiGetAdminOverview,
   apiGetAdminProjects,
-  apiGetAdminProducts,
-  apiGetAdminOrders,
   apiGetAdminEnquiries,
   apiGetAdminCustomers,
   apiGetAdminReviews,
@@ -36,8 +33,6 @@ import {
 import { AdminSidebar, AdminTab } from "@/components/admin/AdminSidebar";
 import { AdminOverviewTab } from "@/components/admin/AdminOverviewTab";
 import { AdminProjectsTab } from "@/components/admin/AdminProjectsTab";
-import { AdminProductsTab } from "@/components/admin/AdminProductsTab";
-import { AdminOrdersTab } from "@/components/admin/AdminOrdersTab";
 import { AdminEnquiriesTab } from "@/components/admin/AdminEnquiriesTab";
 import { AdminCustomersTab } from "@/components/admin/AdminCustomersTab";
 import { AdminReviewsTab } from "@/components/admin/AdminReviewsTab";
@@ -53,8 +48,6 @@ export default function AdminDashboardPage() {
   // Data States
   const [overviewData, setOverviewData] = useState<AdminOverviewData | null>(null);
   const [projects, setProjects] = useState<AdminProjectRecord[]>([]);
-  const [products, setProducts] = useState<any[]>([]);
-  const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [enquiries, setEnquiries] = useState<any[]>([]);
   const [customers, setCustomers] = useState<CustomerRecord[]>([]);
   const [reviews, setReviews] = useState<AdminReviewRecord[]>([]);
@@ -66,8 +59,7 @@ export default function AdminDashboardPage() {
     message: string;
   } | null>(null);
 
-  // Selected item passed into tabs (e.g. from Overview or Customer dossier)
-  const [selectedOrderForTab, setSelectedOrderForTab] = useState<OrderRecord | null>(null);
+  // Selected item passed into tabs (e.g. from Overview)
   const [selectedEnquiryForTab, setSelectedEnquiryForTab] = useState<any | null>(null);
 
   const showNotification = useCallback((type: "success" | "error", message: string) => {
@@ -85,8 +77,6 @@ export default function AdminDashboardPage() {
       const [
         overviewRes,
         projectsRes,
-        productsRes,
-        ordersRes,
         enquiriesRes,
         customersRes,
         reviewsRes,
@@ -94,8 +84,6 @@ export default function AdminDashboardPage() {
       ] = await Promise.all([
         apiGetAdminOverview(),
         apiGetAdminProjects(),
-        apiGetAdminProducts(),
-        apiGetAdminOrders(),
         apiGetAdminEnquiries(),
         apiGetAdminCustomers(),
         apiGetAdminReviews(),
@@ -112,18 +100,6 @@ export default function AdminDashboardPage() {
         setProjects(projectsRes.data);
       } else if (Array.isArray(projectsRes)) {
         setProjects(projectsRes);
-      }
-
-      if (Array.isArray(productsRes?.data)) {
-        setProducts(productsRes.data);
-      } else if (Array.isArray(productsRes)) {
-        setProducts(productsRes);
-      }
-
-      if (Array.isArray(ordersRes?.data)) {
-        setOrders(ordersRes.data);
-      } else if (Array.isArray(ordersRes)) {
-        setOrders(ordersRes);
       }
 
       if (Array.isArray(enquiriesRes?.data)) {
@@ -168,12 +144,6 @@ export default function AdminDashboardPage() {
   const handleTabChange = (tab: AdminTab) => {
     setActiveTab(tab);
     setMobileMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const handleSelectOrderFromOverview = (order: OrderRecord) => {
-    setSelectedOrderForTab(order);
-    setActiveTab("orders");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -311,8 +281,6 @@ export default function AdminDashboardPage() {
             onLogout={logout}
             counts={{
               projects: projects.length,
-              products: products.length,
-              orders: orders.length,
               enquiries: enquiries.length,
               customers: customers.length,
               reviews: reviews.length,
@@ -344,8 +312,6 @@ export default function AdminDashboardPage() {
                 onLogout={logout}
                 counts={{
                   projects: projects.length,
-                  products: products.length,
-                  orders: orders.length,
                   enquiries: enquiries.length,
                   customers: customers.length,
                   reviews: reviews.length,
@@ -391,7 +357,6 @@ export default function AdminDashboardPage() {
               data={overviewData}
               isLoading={isLoading}
               onNavigateTab={handleTabChange}
-              onSelectOrder={handleSelectOrderFromOverview}
               onSelectEnquiry={handleSelectEnquiryFromOverview}
             />
           )}
@@ -402,25 +367,6 @@ export default function AdminDashboardPage() {
               isLoading={isLoading}
               onRefresh={loadData}
               onNotification={showNotification}
-            />
-          )}
-
-          {activeTab === "products" && (
-            <AdminProductsTab
-              products={products}
-              isLoading={isLoading}
-              onRefresh={loadData}
-              onNotification={showNotification}
-            />
-          )}
-
-          {activeTab === "orders" && (
-            <AdminOrdersTab
-              orders={orders}
-              isLoading={isLoading}
-              onRefresh={loadData}
-              onNotification={showNotification}
-              initialSelectedOrder={selectedOrderForTab}
             />
           )}
 
@@ -439,7 +385,6 @@ export default function AdminDashboardPage() {
               customers={customers}
               isLoading={isLoading}
               onRefresh={loadData}
-              onSelectOrder={handleSelectOrderFromOverview}
             />
           )}
 

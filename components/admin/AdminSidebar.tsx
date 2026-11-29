@@ -6,8 +6,6 @@ import Link from "next/link";
 import {
   LayoutDashboard,
   FolderKanban,
-  Package,
-  ShoppingBag,
   Inbox,
   Users,
   MessageSquareQuote,
@@ -19,12 +17,11 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { AuthUser } from "@/types";
+import { getDjangoBaseUrl } from "@/lib/api";
 
 export type AdminTab =
   | "overview"
   | "projects"
-  | "products"
-  | "orders"
   | "enquiries"
   | "customers"
   | "reviews"
@@ -38,8 +35,6 @@ interface AdminSidebarProps {
   onLogout: () => void;
   counts?: {
     projects?: number;
-    products?: number;
-    orders?: number;
     enquiries?: number;
     customers?: number;
     reviews?: number;
@@ -57,8 +52,6 @@ export function AdminSidebar({
   const navItems: { id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }>; count?: number }[] = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "projects", label: "Projects", icon: FolderKanban, count: counts.projects },
-    { id: "products", label: "Products", icon: Package, count: counts.products },
-    { id: "orders", label: "Orders", icon: ShoppingBag, count: counts.orders },
     { id: "enquiries", label: "Enquiries", icon: Inbox, count: counts.enquiries },
     { id: "customers", label: "Customers", icon: Users, count: counts.customers },
     { id: "reviews", label: "Reviews", icon: MessageSquareQuote, count: counts.reviews },
@@ -131,7 +124,7 @@ export function AdminSidebar({
 
         <div className="pt-2 border-t border-[#ECE7DF]/60 space-y-2">
           <a
-            href="https://designtemptation.onrender.com/admin/"
+            href={`${getDjangoBaseUrl()}/admin/`}
             target="_blank"
             rel="noreferrer"
             className="flex items-center justify-between text-[11px] uppercase tracking-wider text-[#5A5752] hover:text-[#171615] transition-colors py-1"

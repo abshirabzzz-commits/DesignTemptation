@@ -5,17 +5,14 @@ import Link from "next/link";
 import { useAuth } from "./AuthProvider";
 import {
   User as UserIcon,
-  ShoppingBag,
-  Heart,
-  Package,
   Settings,
   ShieldCheck,
   LogOut,
   ChevronDown,
 } from "lucide-react";
 
-export function AccountMenu({ mobile = false }: { mobile?: boolean }) {
-  const { user, isAuthenticated, cartCount, wishlistCount, logout, openAuthModal } = useAuth();
+export function AccountMenu({ mobile = false, isDark = false }: { mobile?: boolean; isDark?: boolean }) {
+  const { user, isAuthenticated, logout, openAuthModal } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -40,8 +37,6 @@ export function AccountMenu({ mobile = false }: { mobile?: boolean }) {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
-
-  const totalBadge = cartCount + wishlistCount;
 
   if (mobile) {
     if (!isAuthenticated) {
@@ -88,43 +83,6 @@ export function AccountMenu({ mobile = false }: { mobile?: boolean }) {
 
         <nav className="flex flex-col space-y-1 text-xs uppercase tracking-wider text-[#32302D]">
           <Link
-            href="/account/orders"
-            className="flex items-center justify-between py-2 border-b border-[#ECE7DF]/50 hover:text-[#171615]"
-          >
-            <span className="flex items-center gap-2">
-              <Package className="w-3.5 h-3.5" />
-              <span>My Orders</span>
-            </span>
-          </Link>
-          <Link
-            href="/cart"
-            className="flex items-center justify-between py-2 border-b border-[#ECE7DF]/50 hover:text-[#171615]"
-          >
-            <span className="flex items-center gap-2">
-              <ShoppingBag className="w-3.5 h-3.5" />
-              <span>My Cart</span>
-            </span>
-            {cartCount > 0 && (
-              <span className="text-[10px] bg-[#171615] text-white px-1.5 py-0.2 rounded-full">
-                {cartCount}
-              </span>
-            )}
-          </Link>
-          <Link
-            href="/wishlist"
-            className="flex items-center justify-between py-2 border-b border-[#ECE7DF]/50 hover:text-[#171615]"
-          >
-            <span className="flex items-center gap-2">
-              <Heart className="w-3.5 h-3.5" />
-              <span>My Wishlist</span>
-            </span>
-            {wishlistCount > 0 && (
-              <span className="text-[10px] bg-[#8C877E] text-white px-1.5 py-0.2 rounded-full">
-                {wishlistCount}
-              </span>
-            )}
-          </Link>
-          <Link
             href="/account/profile"
             className="flex items-center justify-between py-2 border-b border-[#ECE7DF]/50 hover:text-[#171615]"
           >
@@ -166,24 +124,21 @@ export function AccountMenu({ mobile = false }: { mobile?: boolean }) {
         aria-expanded={isOpen}
         aria-haspopup="true"
         aria-label={isAuthenticated ? "Customer account menu" : "Sign in or register"}
-        className="relative h-[38px] px-2.5 sm:px-3 border border-[#DFD9CF] hover:border-[#171615] bg-[#FAF8F5] text-[#171615] flex items-center gap-1.5 transition-colors duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#171615] cursor-pointer"
+        className={`relative h-[36px] sm:h-[38px] px-3 sm:px-3.5 border transition-all duration-200 focus:outline-none focus-visible:ring-1 flex items-center gap-1.5 cursor-pointer ${
+          isDark
+            ? "border-white/20 hover:border-white/40 bg-white/10 hover:bg-white/15 backdrop-blur-md text-[#FAF8F5] rounded-full focus-visible:ring-white"
+            : "border-[#DFD9CF] hover:border-[#171615] bg-[#FAF8F5] text-[#171615] focus-visible:ring-[#171615]"
+        }`}
       >
-        <UserIcon className="w-4 h-4 stroke-[1.5]" />
-        {isAuthenticated && (
-          <span className="text-[11px] uppercase tracking-wider font-medium max-w-[80px] truncate hidden xl:inline-block">
-            {user?.first_name || "Account"}
-          </span>
-        )}
+        <UserIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[1.6]" />
+        <span className="text-[11px] uppercase tracking-wider font-medium max-w-[80px] truncate hidden sm:inline-block">
+          {isAuthenticated ? (user?.first_name || "Account") : "Login"}
+        </span>
         <ChevronDown
-          className={`w-3 h-3 text-[#8C877E] transition-transform duration-200 ${
-            isOpen ? "rotate-180" : ""
-          }`}
+          className={`w-3 h-3 transition-transform duration-200 ${
+            isDark ? "text-white/70" : "text-[#8C877E]"
+          } ${isOpen ? "rotate-180" : ""}`}
         />
-
-        {/* Indicator dot if active cart or wishlist */}
-        {totalBadge > 0 && (
-          <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-[#171615] rounded-full ring-2 ring-[#FAF8F5]" />
-        )}
       </button>
 
       {/* Dropdown Panel */}
@@ -246,49 +201,6 @@ export function AccountMenu({ mobile = false }: { mobile?: boolean }) {
 
               {/* Menu Links */}
               <div className="py-1 uppercase tracking-wider text-[11px]">
-                <Link
-                  href="/account/orders"
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center justify-between px-4 py-2 hover:bg-[#F3EFEA] text-[#171615] transition-colors"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Package className="w-3.5 h-3.5 text-[#8C877E]" />
-                    <span>My Orders</span>
-                  </span>
-                </Link>
-
-                <Link
-                  href="/cart"
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center justify-between px-4 py-2 hover:bg-[#F3EFEA] text-[#171615] transition-colors"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <ShoppingBag className="w-3.5 h-3.5 text-[#8C877E]" />
-                    <span>My Cart</span>
-                  </span>
-                  {cartCount > 0 && (
-                    <span className="bg-[#171615] text-white text-[10px] px-1.5 py-0.2 rounded-full font-sans">
-                      {cartCount}
-                    </span>
-                  )}
-                </Link>
-
-                <Link
-                  href="/wishlist"
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center justify-between px-4 py-2 hover:bg-[#F3EFEA] text-[#171615] transition-colors"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Heart className="w-3.5 h-3.5 text-[#8C877E]" />
-                    <span>My Wishlist</span>
-                  </span>
-                  {wishlistCount > 0 && (
-                    <span className="bg-[#8C877E] text-white text-[10px] px-1.5 py-0.2 rounded-full font-sans">
-                      {wishlistCount}
-                    </span>
-                  )}
-                </Link>
-
                 <Link
                   href="/account/profile"
                   onClick={() => setIsOpen(false)}
