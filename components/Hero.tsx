@@ -41,13 +41,11 @@ export function Hero() {
       aria-label="Design Temptation Studio Hero Showcase"
       className="relative w-full bg-[#121110]"
     >
-      {/* Preserve existing hero scroll height & visual scale */}
+      {/* Full-viewport Hero Stage (responds immediately on first scroll) */}
       <div
         ref={trackRef}
-        className="relative w-full h-[175vh] sm:h-[200vh] bg-[#121110]"
+        className="relative w-full min-h-[100svh] sm:min-h-[680px] lg:min-h-[100svh] flex items-center overflow-hidden bg-[#121110] text-[#FAF8F5] select-none"
       >
-        {/* Sticky Hero Viewport Stage */}
-        <div className="sticky top-0 w-full h-[100svh] min-h-[100svh] sm:min-h-[640px] flex items-center overflow-hidden bg-[#121110] text-[#FAF8F5] select-none">
           {/* 1. Background Image & Cinematic Scrim */}
           <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
             <div className="absolute inset-0 scale-100">
@@ -162,7 +160,6 @@ export function Hero() {
               </span>
             </button>
           </div>
-        </div>
       </div>
 
       {/* Mobile & Tablet Consultation Form (Always visible below sticky hero stage) */}

@@ -8,8 +8,9 @@ const ARCHITECTURAL_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const RevealStaggerContext = createContext<boolean>(true);
 
 /**
- * Reliable viewport visibility hook with IntersectionObserver, bounding-rect
- * scroll check, and a safety fallback timer so content never stays stuck at opacity: 0.
+ * Reliable viewport visibility hook using IntersectionObserver + passive scroll/resize
+ * bounding-rect check. Reveals elements when they enter the viewport (or are already
+ * above/inside it), without blindly revealing off-screen sections via a premature timer.
  */
 function useReliableReveal(ref: React.RefObject<HTMLDivElement | null>): boolean {
   const shouldReduceMotion = useReducedMotion();
@@ -29,7 +30,9 @@ function useReliableReveal(ref: React.RefObject<HTMLDivElement | null>): boolean
 
     const checkRect = () => {
       const rect = el.getBoundingClientRect();
-      if (rect.top <= window.innerHeight + 120) {
+      const vh = window.innerHeight || 800;
+      // Reveal when element enters the viewport (bottom 96%) or is already scrolled past
+      if (rect.top <= vh * 0.96) {
         setIsVisible(true);
         return true;
       }
@@ -42,33 +45,30 @@ function useReliableReveal(ref: React.RefObject<HTMLDivElement | null>): boolean
     if ("IntersectionObserver" in window) {
       observer = new IntersectionObserver(
         (entries) => {
-          if (entries.some((entry) => entry.isIntersecting)) {
+          if (entries.some((entry) => entry.isIntersecting || entry.boundingClientRect.top <= (window.innerHeight || 800) * 0.96)) {
             setIsVisible(true);
             observer?.disconnect();
           }
         },
-        { rootMargin: "120px 0px 120px 0px", threshold: 0.01 }
+        { rootMargin: "0px 0px -32px 0px", threshold: 0.01 }
       );
       observer.observe(el);
     }
 
-    const onScroll = () => {
+    const onScrollOrResize = () => {
       if (checkRect()) {
-        window.removeEventListener("scroll", onScroll);
+        window.removeEventListener("scroll", onScrollOrResize);
+        window.removeEventListener("resize", onScrollOrResize);
         observer?.disconnect();
       }
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
-
-    // Safety fallback: ensure no section ever remains permanently hidden
-    const fallbackTimer = window.setTimeout(() => {
-      setIsVisible(true);
-    }, 1200);
+    window.addEventListener("scroll", onScrollOrResize, { passive: true });
+    window.addEventListener("resize", onScrollOrResize, { passive: true });
 
     return () => {
       observer?.disconnect();
-      window.removeEventListener("scroll", onScroll);
-      window.clearTimeout(fallbackTimer);
+      window.removeEventListener("scroll", onScrollOrResize);
+      window.removeEventListener("resize", onScrollOrResize);
     };
   }, [ref, shouldReduceMotion]);
 
