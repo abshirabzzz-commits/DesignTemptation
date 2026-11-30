@@ -93,6 +93,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ? "Please sign in with administrator credentials to access the studio dashboard."
         : "Please sign in to proceed.";
       openAuthModal("signin", msg);
+    } else if (authAction === "forgot") {
+      openAuthModal("forgot");
     } else if (authAction === "denied") {
       setAuthFeedback("Access Denied: Your account does not have administrator privileges.");
       setTimeout(() => setAuthFeedback(null), 8000);

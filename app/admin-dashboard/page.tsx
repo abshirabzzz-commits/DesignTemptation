@@ -180,13 +180,22 @@ export default function AdminDashboardPage() {
             </div>
 
             {!isAuthenticated ? (
-              <button
-                type="button"
-                onClick={() => openAuthModal("signin")}
-                className="btn-primary w-full !h-11 text-xs font-semibold tracking-wider uppercase cursor-pointer"
-              >
-                Staff Sign In
-              </button>
+              <div className="space-y-3">
+                <button
+                  type="button"
+                  onClick={() => openAuthModal("signin")}
+                  className="btn-primary w-full !h-11 text-xs font-semibold tracking-wider uppercase cursor-pointer"
+                >
+                  Staff Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAuthModal("forgot")}
+                  className="text-[11px] uppercase tracking-wider text-[#8C877E] hover:text-[#171615] transition-colors cursor-pointer"
+                >
+                  Forgot Admin Password?
+                </button>
+              </div>
             ) : (
               <div className="space-y-4">
                 <div className="text-xs text-amber-900 bg-amber-50 p-3 border border-amber-200 space-y-1">

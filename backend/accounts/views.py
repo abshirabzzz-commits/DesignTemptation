@@ -277,7 +277,24 @@ class ProfileView(APIView):
 class PasswordResetRequestView(APIView):
     permission_classes = [permissions.AllowAny]
 
+    def get_throttles(self):
+        from .throttles import PasswordResetRequestThrottle
+        return [PasswordResetRequestThrottle()]
+
+    def _get_client_ip(self, request):
+        xff = request.META.get('HTTP_X_FORWARDED_FOR')
+        if xff:
+            return xff.split(',')[0].strip()
+        return request.META.get('REMOTE_ADDR')
+
     def post(self, request):
+        import logging
+        from django.db import DatabaseError
+        from .models import PasswordResetToken
+        from .email import send_password_reset_email, RESET_EXPIRY_MINUTES
+
+        logger = logging.getLogger(__name__)
+
         serializer = PasswordResetRequestSerializer(data=request.data)
         if not serializer.is_valid():
             return Response(
@@ -289,24 +306,51 @@ class PasswordResetRequestView(APIView):
         user = User.objects.filter(email__iexact=email).first()
 
         if user and user.is_active:
-            # Token and uid generated for secure password reset flow
-            token = default_token_generator.make_token(user)
+            try:
+                _, raw_token = PasswordResetToken.create_for_user(
+                    user,
+                    expiry_minutes=RESET_EXPIRY_MINUTES,
+                    ip_address=self._get_client_ip(request),
+                )
+            except DatabaseError:
+                logger.error("Database error while creating password reset token (check pending migrations).")
+                return Response(
+                    {
+                        "success": False,
+                        "message": "Password reset service is temporarily unavailable. Please try again shortly."
+                    },
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE
+                )
+
             uid = urlsafe_base64_encode(force_bytes(user.pk))
-            # Production email dispatch hook (e.g. via Resend or Django mail)
+            try:
+                sent, err_code = send_password_reset_email(
+                    user,
+                    uid,
+                    raw_token,
+                    expiry_minutes=RESET_EXPIRY_MINUTES,
+                )
+                if not sent:
+                    logger.warning("Password reset email not delivered (reason=%s).", err_code)
+            except Exception:
+                logger.warning("Unexpected error while dispatching password reset email.")
 
         # Return standardized message preventing user enumeration
         return Response(
             {
                 "success": True,
-                "message": "If an account exists with this email address, password reset instructions have been dispatched."
+                "message": "If an account exists with this email address, password reset instructions will be sent shortly."
             },
             status=status.HTTP_200_OK
         )
 
 
-
 class PasswordResetConfirmView(APIView):
     permission_classes = [permissions.AllowAny]
+
+    def get_throttles(self):
+        from .throttles import PasswordResetConfirmThrottle
+        return [PasswordResetConfirmThrottle()]
 
     def post(self, request):
         serializer = PasswordResetConfirmSerializer(data=request.data)
@@ -317,16 +361,22 @@ class PasswordResetConfirmView(APIView):
             )
 
         user = serializer.validated_data['user']
+        reset_token = serializer.validated_data['reset_token']
         new_password = serializer.validated_data['new_password']
+
         user.set_password(new_password)
         user.save()
 
-        # Invalidate old auth tokens
+        # Mark token used (single-use enforcement)
+        reset_token.mark_used()
+
+        # Invalidate all existing DRF auth tokens for this user
         Token.objects.filter(user=user).delete()
 
         return Response(
             {
                 "success": True,
+                "is_staff": bool(user.is_staff),
                 "message": "Password reset successful. Please sign in with your new password."
             },
             status=status.HTTP_200_OK

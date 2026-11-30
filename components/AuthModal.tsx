@@ -229,29 +229,16 @@ export function AuthModal() {
         setErrorMessage(msg);
       }
     } else if (tab === "forgot") {
-      if (!resetSent) {
-        const res = await apiRequestPasswordReset(email);
-        setIsSubmitting(false);
-        if (res.success) {
-          setResetSent(true);
-          setSuccessMessage(res.message || "Password reset instructions have been dispatched.");
-        } else {
-          setErrorMessage(res.message || "Failed to process reset request.");
-        }
+      const res = await apiRequestPasswordReset(email);
+      setIsSubmitting(false);
+      if (res.success) {
+        setResetSent(true);
+        setSuccessMessage(
+          res.message ||
+            "If an account exists with this email address, password reset instructions have been dispatched."
+        );
       } else {
-        const res = await apiConfirmPasswordReset({
-          uid: resetUid,
-          token: resetToken,
-          new_password: newPassword,
-        });
-        setIsSubmitting(false);
-        if (res.success) {
-          setResetSuccess(true);
-          setSuccessMessage("Your password has been updated. You may now sign in.");
-          setTimeout(() => setTab("signin"), 2000);
-        } else {
-          setErrorMessage(res.message || "Failed to reset password. Please check the token.");
-        }
+        setErrorMessage(res.message || "Unable to process reset request right now. Please try again shortly.");
       }
     }
   };
@@ -494,72 +481,48 @@ export function AuthModal() {
             </div>
           )}
 
-          {/* If resetting password with token */}
-          {tab === "forgot" && resetSent && !resetSuccess && (
-            <div className="space-y-3 pt-2">
-              <div className="space-y-1.5">
-                <label className="text-[11px] uppercase tracking-wider text-[#5A5752] font-medium block">
-                  Reset UID
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={resetUid}
-                  onChange={(e) => setResetUid(e.target.value)}
-                  placeholder="UID from reset link"
-                  className="w-full bg-white border border-[#ECE7DF] px-3.5 py-2.5 text-xs text-[#171615] focus:outline-none focus:border-[#171615]"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[11px] uppercase tracking-wider text-[#5A5752] font-medium block">
-                  Reset Token
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={resetToken}
-                  onChange={(e) => setResetToken(e.target.value)}
-                  placeholder="Security token"
-                  className="w-full bg-white border border-[#ECE7DF] px-3.5 py-2.5 text-xs text-[#171615] focus:outline-none focus:border-[#171615]"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[11px] uppercase tracking-wider text-[#5A5752] font-medium block">
-                  New Password
-                </label>
-                <input
-                  type="password"
-                  required
-                  minLength={8}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Minimum 8 characters"
-                  className="w-full bg-white border border-[#ECE7DF] px-3.5 py-2.5 text-xs text-[#171615] focus:outline-none focus:border-[#171615]"
-                />
-              </div>
+          {/* Forgot password confirmation info */}
+          {tab === "forgot" && resetSent && (
+            <div className="p-4 bg-white border border-[#ECE7DF] space-y-2 text-xs text-[#5A5752]">
+              <p className="leading-relaxed">
+                Check your inbox (and spam folder) for a password reset link from{" "}
+                <span className="font-medium text-[#171615]">DESIGN TEMPTATION</span>. The link is valid for{" "}
+                <span className="font-medium text-[#171615]">30 minutes</span> and can only be used once.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setResetSent(false);
+                  setSuccessMessage(null);
+                  setErrorMessage(null);
+                }}
+                className="text-[11px] uppercase tracking-wider text-[#171615] underline underline-offset-4 hover:opacity-70"
+              >
+                Use a different email address
+              </button>
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="btn-primary w-full !h-11 text-xs font-semibold tracking-[0.16em] uppercase disabled:opacity-50 mt-2"
-          >
-            {isSubmitting ? (
-              <span className="flex items-center justify-center gap-2">
-                <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                <span>Processing...</span>
-              </span>
-            ) : (
-              <span>
-                {tab === "signin" && "Sign In"}
-                {tab === "signup" && "Create Account"}
-                {tab === "forgot" && (!resetSent ? "Request Reset Link" : "Update Password")}
-              </span>
-            )}
-          </button>
+          {!(tab === "forgot" && resetSent) && (
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="btn-primary w-full !h-11 text-xs font-semibold tracking-[0.16em] uppercase disabled:opacity-50 mt-2"
+            >
+              {isSubmitting ? (
+                <span className="flex items-center justify-center gap-2">
+                  <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <span>Processing...</span>
+                </span>
+              ) : (
+                <span>
+                  {tab === "signin" && "Sign In"}
+                  {tab === "signup" && "Create Account"}
+                  {tab === "forgot" && "Send Reset Link"}
+                </span>
+              )}
+            </button>
+          )}
         </form>
 
         {/* Back to sign in if in forgot password */}

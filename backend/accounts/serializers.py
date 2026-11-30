@@ -4,7 +4,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.utils.http import urlsafe_base64_decode
 from django.utils.encoding import force_str
 from django.contrib.auth.tokens import default_token_generator
-from .models import CustomerProfile
+from .models import CustomerProfile, PasswordResetToken
 import re
 
 User = get_user_model()
@@ -150,10 +150,7 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
     uid = serializers.CharField(required=True)
     token = serializers.CharField(required=True)
     new_password = serializers.CharField(required=True, min_length=8, write_only=True)
-
-    def validate_new_password(self, value):
-        validate_password(value)
-        return value
+    confirm_password = serializers.CharField(required=False, min_length=8, write_only=True)
 
     def validate(self, attrs):
         try:
@@ -162,10 +159,27 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
         except (TypeError, ValueError, OverflowError, User.DoesNotExist):
             raise serializers.ValidationError({"uid": "Invalid or expired password reset link."})
 
-        if not default_token_generator.check_token(user, attrs['token']):
-            raise serializers.ValidationError({"token": "Password reset token is invalid or has expired."})
+        if not user.is_active:
+            raise serializers.ValidationError({"uid": "This account is currently inactive."})
+
+        token_hash = PasswordResetToken.hash_token(attrs['token'])
+        reset_token = PasswordResetToken.objects.filter(user=user, token_hash=token_hash).first()
+        if not reset_token:
+            raise serializers.ValidationError({"token": "This password reset link is invalid."})
+        if reset_token.is_used:
+            raise serializers.ValidationError({"token": "This password reset link has already been used. Please request a new one."})
+        if reset_token.is_expired:
+            raise serializers.ValidationError({"token": "This password reset link has expired. Please request a new one."})
+
+        new_password = attrs['new_password']
+        confirm_password = attrs.get('confirm_password')
+        if confirm_password is not None and new_password != confirm_password:
+            raise serializers.ValidationError({"confirm_password": "Passwords do not match."})
+
+        validate_password(new_password, user=user)
 
         attrs['user'] = user
+        attrs['reset_token'] = reset_token
         return attrs
 
 

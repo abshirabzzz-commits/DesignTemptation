@@ -19,7 +19,6 @@ import {
   GOOGLE_MAPS_LISTING_URL,
   GoogleBookReview,
 } from "@/data/google-reviews";
-import { getDjangoBaseUrl } from "@/lib/api";
 import { buildWhatsAppUrl } from "@/lib/site-settings";
 import { useSiteSettings } from "@/components/SiteSettingsProvider";
 
@@ -126,6 +125,17 @@ function GlassReviewCard({ item }: { item: ReviewItem }) {
 }
 
 /* ─── page ─────────────────────────────────────────────────── */
+const GENUINE_GOOGLE_REVIEWS: ReviewItem[] = GOOGLE_BOOK_REVIEWS.map((r: GoogleBookReview) => ({
+  id: r.id,
+  name: r.authorName,
+  initials: r.initials,
+  role: r.role || "Verified Homeowner",
+  location: r.location || "Bengaluru",
+  rating: r.rating,
+  date: r.relativeTime,
+  review: r.text,
+}));
+
 export default function ReviewsPage() {
   const settings = useSiteSettings();
   const shouldReduceMotion = useReducedMotion();
@@ -134,8 +144,8 @@ export default function ReviewsPage() {
     "Hello Design Temptation! I'd like to discuss a project with you."
   );
 
-  const [reviews, setReviews] = useState<ReviewItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const reviews = GENUINE_GOOGLE_REVIEWS;
+  const isLoading = false;
   const [activeIdx, setActiveIdx] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
@@ -143,62 +153,6 @@ export default function ReviewsPage() {
 
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>(null);
-
-  /* ── load reviews from API, fallback to google-reviews.ts ── */
-  useEffect(() => {
-    let mounted = true;
-    async function load() {
-      try {
-        const baseUrl = getDjangoBaseUrl();
-        const res = await fetch(`${baseUrl}/api/reviews/`);
-        if (res.ok) {
-          const raw = await res.json();
-          const list: any[] = Array.isArray(raw)
-            ? raw
-            : Array.isArray(raw?.data)
-            ? raw.data
-            : [];
-          const approved = list.filter((r) => r && r.is_approved !== false);
-          if (approved.length > 0 && mounted) {
-            setReviews(
-              approved.map((r: any) => ({
-                id: String(r.id),
-                name: r.client_name || "Client",
-                initials: getInitials(r.client_name || ""),
-                role: r.project_type || "Private Commission",
-                location: r.location || "Bengaluru",
-                rating: Number(r.rating) || 5,
-                date: r.year || "",
-                review: r.quote || "",
-              }))
-            );
-            setIsLoading(false);
-            return;
-          }
-        }
-        throw new Error("fallback");
-      } catch {
-        if (!mounted) return;
-        setReviews(
-          GOOGLE_BOOK_REVIEWS.map((r: GoogleBookReview) => ({
-            id: r.id,
-            name: r.authorName,
-            initials: r.initials,
-            role: r.role || "Verified Homeowner",
-            location: r.location || "Bengaluru",
-            rating: r.rating,
-            date: r.relativeTime,
-            review: r.text,
-          }))
-        );
-        setIsLoading(false);
-      }
-    }
-    load();
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   /* ── track document visibility for auto-rotation ── */
   useEffect(() => {

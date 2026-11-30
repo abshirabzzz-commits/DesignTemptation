@@ -245,7 +245,7 @@ export function HeroConsultationForm({ idPrefix = "hero" }: { idPrefix?: string 
                 onChange={handleChange}
                 disabled={isSubmitting}
                 placeholder="e.g. Ananya Rao"
-                className={`w-full h-10 px-3.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.11] border text-[13px] text-[#FAF8F5] placeholder-[#DFD9CF]/55 focus:outline-none focus:bg-white/[0.13] focus:border-[#C5A880] transition-colors disabled:opacity-60 ${
+                className={`w-full h-11 sm:h-10 px-3.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.11] border text-sm sm:text-[13px] text-[#FAF8F5] placeholder-[#DFD9CF]/55 focus:outline-none focus:bg-white/[0.13] focus:border-[#C5A880] transition-colors disabled:opacity-60 ${
                   errors.fullName ? "border-[#E07A6B]" : "border-white/18"
                 }`}
               />
@@ -271,7 +271,7 @@ export function HeroConsultationForm({ idPrefix = "hero" }: { idPrefix?: string 
                   onChange={handleChange}
                   disabled={isSubmitting}
                   placeholder="9876543210"
-                  className={`w-full h-10 px-3.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.11] border text-[13px] text-[#FAF8F5] placeholder-[#DFD9CF]/55 focus:outline-none focus:bg-white/[0.13] focus:border-[#C5A880] transition-colors disabled:opacity-60 ${
+                  className={`w-full h-11 sm:h-10 px-3.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.11] border text-sm sm:text-[13px] text-[#FAF8F5] placeholder-[#DFD9CF]/55 focus:outline-none focus:bg-white/[0.13] focus:border-[#C5A880] transition-colors disabled:opacity-60 ${
                     errors.phone ? "border-[#E07A6B]" : "border-white/18"
                   }`}
                 />
@@ -295,7 +295,7 @@ export function HeroConsultationForm({ idPrefix = "hero" }: { idPrefix?: string 
                   onChange={handleChange}
                   disabled={isSubmitting}
                   placeholder="name@example.com"
-                  className={`w-full h-10 px-3.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.11] border text-[13px] text-[#FAF8F5] placeholder-[#DFD9CF]/55 focus:outline-none focus:bg-white/[0.13] focus:border-[#C5A880] transition-colors disabled:opacity-60 ${
+                  className={`w-full h-11 sm:h-10 px-3.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.11] border text-sm sm:text-[13px] text-[#FAF8F5] placeholder-[#DFD9CF]/55 focus:outline-none focus:bg-white/[0.13] focus:border-[#C5A880] transition-colors disabled:opacity-60 ${
                     errors.email ? "border-[#E07A6B]" : "border-white/18"
                   }`}
                 />
@@ -322,7 +322,7 @@ export function HeroConsultationForm({ idPrefix = "hero" }: { idPrefix?: string 
                   onChange={handleChange}
                   disabled={isSubmitting}
                   placeholder="e.g. Bengaluru"
-                  className={`w-full h-10 px-3.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.11] border text-[13px] text-[#FAF8F5] placeholder-[#DFD9CF]/55 focus:outline-none focus:bg-white/[0.13] focus:border-[#C5A880] transition-colors disabled:opacity-60 ${
+                  className={`w-full h-11 sm:h-10 px-3.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.11] border text-sm sm:text-[13px] text-[#FAF8F5] placeholder-[#DFD9CF]/55 focus:outline-none focus:bg-white/[0.13] focus:border-[#C5A880] transition-colors disabled:opacity-60 ${
                     errors.city ? "border-[#E07A6B]" : "border-white/18"
                   }`}
                 />
@@ -345,7 +345,7 @@ export function HeroConsultationForm({ idPrefix = "hero" }: { idPrefix?: string 
                     value={formData.projectType}
                     onChange={handleChange}
                     disabled={isSubmitting}
-                    className={`w-full h-10 px-3.5 pr-8 rounded-lg bg-white/[0.08] hover:bg-white/[0.11] border text-[13px] focus:outline-none focus:bg-white/[0.13] focus:border-[#C5A880] appearance-none transition-colors disabled:opacity-60 ${
+                    className={`w-full h-11 sm:h-10 px-3.5 pr-8 rounded-lg bg-white/[0.08] hover:bg-white/[0.11] border text-sm sm:text-[13px] focus:outline-none focus:bg-white/[0.13] focus:border-[#C5A880] appearance-none transition-colors disabled:opacity-60 ${
                       formData.projectType ? "text-[#FAF8F5]" : "text-[#DFD9CF]/65"
                     } ${errors.projectType ? "border-[#E07A6B]" : "border-white/18"}`}
                   >

@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { BRAND, FOOTER_NAV_ITEMS, SERVICES } from "@/data/content";
 import { useSiteSettings } from "@/components/SiteSettingsProvider";
-import { buildTelHref, buildWhatsAppUrl } from "@/lib/site-settings";
+import { buildTelHref, buildWhatsAppUrl, resolveOfficialInstagramUrl } from "@/lib/site-settings";
 
 const SERVICE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   residential: Home,
@@ -37,7 +37,7 @@ export function Footer() {
       : settings.phone;
   const whatsappHref = buildWhatsAppUrl(effectivePhone);
   const telHref = buildTelHref(effectivePhone);
-  const instagramHref = settings.instagram_url || "https://www.instagram.com/_design_temptation_/";
+  const instagramHref = resolveOfficialInstagramUrl(settings.instagram_url);
   const mapsHref = settings.maps_url || BRAND.googleMapsUrl;
 
   return (

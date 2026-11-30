@@ -190,8 +190,13 @@ export async function apiRequestPasswordReset(email: string) {
   });
 }
 
-export async function apiConfirmPasswordReset(payload: { uid: string; token: string; new_password: string }) {
-  return apiFetch(`/api/auth/password-reset-confirm/`, {
+export async function apiConfirmPasswordReset(payload: {
+  uid: string;
+  token: string;
+  new_password: string;
+  confirm_password?: string;
+}) {
+  return apiFetch<{ is_staff?: boolean }>(`/api/auth/password-reset-confirm/`, {
     method: "POST",
     body: JSON.stringify(payload),
   });

@@ -5,7 +5,12 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { BRAND } from "@/data/content";
 import { ProjectEnquiryForm } from "@/components/ProjectEnquiryForm";
-import { fetchSiteSettings, buildTelHref, buildWhatsAppUrl } from "@/lib/site-settings";
+import {
+  fetchSiteSettings,
+  buildTelHref,
+  buildWhatsAppUrl,
+  resolveOfficialPhone,
+} from "@/lib/site-settings";
 
 export const metadata: Metadata = {
   title: "Contact Atelier",
@@ -39,8 +44,9 @@ export const metadata: Metadata = {
 
 export default async function ContactPage() {
   const settings = await fetchSiteSettings();
-  const telHref = buildTelHref(settings.phone);
-  const whatsappHref = buildWhatsAppUrl(settings.phone);
+  const displayPhone = resolveOfficialPhone(settings.phone);
+  const telHref = buildTelHref(displayPhone);
+  const whatsappHref = buildWhatsAppUrl(displayPhone);
   const emailAddress = settings.email || BRAND.email;
   const mapsHref = settings.maps_url || BRAND.googleMapsUrl;
 
@@ -102,7 +108,7 @@ export default async function ContactPage() {
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-[#FAF8F5] group-hover:text-[#D4B58E] transition-colors leading-snug">
-                      {settings.phone}
+                      {displayPhone}
                     </p>
                     <p className="text-xs text-[#9E9388] font-light leading-snug mt-0.5">Call Us</p>
                   </div>
@@ -120,7 +126,7 @@ export default async function ContactPage() {
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-[#FAF8F5] group-hover:text-[#D4B58E] transition-colors leading-snug">
-                      Chat on WhatsApp ({settings.phone})
+                      Chat on WhatsApp ({displayPhone})
                     </p>
                     <p className="text-xs text-[#9E9388] font-light leading-snug mt-0.5">Quick Response</p>
                   </div>

@@ -1,83 +1,31 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { Star, ArrowUpRight } from "lucide-react";
 import { Testimonial, TestimonialItem } from "@/components/ui/testimonial";
 import {
   GOOGLE_BOOK_REVIEWS,
   GOOGLE_MAPS_LISTING_URL,
 } from "@/data/google-reviews";
-import { getDjangoBaseUrl } from "@/lib/api";
 import { Reveal } from "./ScrollReveal";
 
-function getInitials(name: string): string {
-  const parts = (name || "").trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "DT";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
+const GOOGLE_TESTIMONIAL_ITEMS: TestimonialItem[] = GOOGLE_BOOK_REVIEWS.map((rev) => ({
+  id: rev.id,
+  name: rev.authorName,
+  initials: rev.initials,
+  role: rev.role || "Verified Homeowner",
+  location: rev.location || "Bengaluru",
+  rating: rev.rating,
+  date: rev.relativeTime,
+  review: rev.text,
+  badge: "Google Verified",
+  footerLabel: "Google Customer Perspective",
+}));
 
 export function MovingReviews() {
-  const [testimonialItems, setTestimonialItems] = useState<TestimonialItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isFallbackGoogle, setIsFallbackGoogle] = useState(false);
-
-  useEffect(() => {
-    let isMounted = true;
-    async function loadReviews() {
-      try {
-        const baseUrl = getDjangoBaseUrl();
-        const res = await fetch(`${baseUrl}/api/reviews/`);
-        if (res.ok) {
-          const raw = await res.json();
-          const list = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : null;
-          if (list && isMounted) {
-            const approved = list.filter((r: any) => r && r.is_approved !== false);
-            const featured = approved.filter((r: any) => Boolean(r.is_featured));
-            const displayList = featured.length > 0 ? featured : approved;
-            const mapped: TestimonialItem[] = displayList.map((rev: any) => ({
-              id: String(rev.id),
-              name: rev.client_name,
-              initials: getInitials(rev.client_name),
-              role: rev.project_type || "Private Commission",
-              location: rev.location || "Bengaluru",
-              rating: Number(rev.rating) || 5,
-              date: rev.year || "",
-              review: rev.quote,
-              badge: "Client Review",
-              footerLabel: "Client Perspective",
-            }));
-            setTestimonialItems(mapped);
-            setIsFallbackGoogle(false);
-            setIsLoading(false);
-            return;
-          }
-        }
-        throw new Error("Unable to load reviews");
-      } catch {
-        if (!isMounted) return;
-        const fallback: TestimonialItem[] = GOOGLE_BOOK_REVIEWS.map((rev) => ({
-          id: rev.id,
-          name: rev.authorName,
-          initials: rev.initials,
-          role: rev.role || "Verified Homeowner",
-          location: rev.location || "Bengaluru",
-          rating: rev.rating,
-          date: rev.relativeTime,
-          review: rev.text,
-          badge: "Google Verified",
-          footerLabel: "Google Customer Perspective",
-        }));
-        setTestimonialItems(fallback);
-        setIsFallbackGoogle(true);
-        setIsLoading(false);
-      }
-    }
-    loadReviews();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  const testimonialItems = GOOGLE_TESTIMONIAL_ITEMS;
+  const isLoading = false;
+  const isFallbackGoogle = true;
 
   const reviewCount = testimonialItems.length;
   const avgRating =

@@ -2,8 +2,6 @@
 
 import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { useSiteSettings } from "@/components/SiteSettingsProvider";
-import { buildWhatsAppUrl } from "@/lib/site-settings";
 
 export const WHATSAPP_PHONE_NUMBER = "918951022421";
 export const WHATSAPP_PREFILLED_MESSAGE =
@@ -42,8 +40,7 @@ function WhatsAppIcon({ className = "w-7 h-7 sm:w-8 sm:h-8" }: { className?: str
 
 export function WhatsAppFloatingButton() {
   const pathname = usePathname();
-  const settings = useSiteSettings();
-  const whatsappUrl = buildWhatsAppUrl(settings.phone, WHATSAPP_PREFILLED_MESSAGE);
+  const whatsappUrl = WHATSAPP_REDIRECT_URL;
   const [isFooterVisible, setIsFooterVisible] = useState(false);
 
   useEffect(() => {

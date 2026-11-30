@@ -1,7 +1,26 @@
 import { Project } from "@/types";
 import { getDjangoBaseUrl } from "@/lib/api";
+import { getProjectBySlug } from "@/data/content";
 
 const DEFAULT_PROJECT_IMAGE = "/images/projects/chevron-walnut-01.jpg";
+
+/**
+ * Legacy sample/demo slugs from initial template seeding that must never
+ * be rendered on public-facing pages.
+ */
+const SAMPLE_PROJECT_SLUGS = new Set([
+  "colonnade-pavilion",
+  "atrium-house",
+  "contemporary-villa",
+  "artisan-atelier-residence",
+  "olive-grove-residence",
+  "fluted-oak-gallery",
+]);
+
+export function isGenuineProjectSlug(slug?: string | null): boolean {
+  if (!slug) return false;
+  return !SAMPLE_PROJECT_SLUGS.has(slug.trim().toLowerCase());
+}
 
 /**
  * Maps a Django Project API payload into the frontend Project type.
@@ -69,10 +88,14 @@ export async function fetchProjectsFromBackend(params?: {
     }
 
     const visible = list.filter(
-      (item: any) => item && item.is_active !== false && item.is_published !== false
+      (item: any) =>
+        item &&
+        item.is_active !== false &&
+        item.is_published !== false &&
+        isGenuineProjectSlug(item.slug)
     );
     return {
-      ok: true,
+      ok: visible.length > 0,
       data: visible.map(mapDjangoProjectToFrontend),
     };
   } catch {
@@ -88,6 +111,10 @@ export async function fetchProjectBySlugFromBackend(slug: string): Promise<{
   notFound?: boolean;
   data: Project | null;
 }> {
+  if (!isGenuineProjectSlug(slug)) {
+    return { ok: true, notFound: true, data: null };
+  }
+
   try {
     const baseUrl = getDjangoBaseUrl();
     const res = await fetch(`${baseUrl}/api/projects/${encodeURIComponent(slug)}/`, {
@@ -95,14 +122,17 @@ export async function fetchProjectBySlugFromBackend(slug: string): Promise<{
     });
 
     if (res.status === 404) {
-      return { ok: true, notFound: true, data: null };
+      const staticFallback = getProjectBySlug(slug);
+      return staticFallback
+        ? { ok: true, data: staticFallback }
+        : { ok: true, notFound: true, data: null };
     }
     if (!res.ok) {
       return { ok: false, data: null };
     }
 
     const raw = await res.json();
-    if (!raw || raw.is_active === false || raw.is_published === false) {
+    if (!raw || raw.is_active === false || raw.is_published === false || !isGenuineProjectSlug(raw.slug)) {
       return { ok: true, notFound: true, data: null };
     }
 
