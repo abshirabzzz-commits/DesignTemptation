@@ -130,7 +130,7 @@ export function MovingReviews() {
         {/* =====================================================================
             GOOGLE REVIEW CALL TO ACTION
             ===================================================================== */}
-        <div className="pt-8 sm:pt-10 flex flex-col items-center justify-center space-y-3">
+        <div className="pt-8 sm:pt-10 flex flex-col items-center justify-center">
           <a
             href={GOOGLE_MAPS_LISTING_URL}
             target="_blank"
@@ -141,12 +141,6 @@ export function MovingReviews() {
             <span>WRITE A GOOGLE REVIEW</span>
             <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
           </a>
-
-          {isFallbackGoogle && (
-            <p className="text-[11px] font-sans text-[#3D2F24]/80 tracking-wider text-center pt-1 max-w-md bg-[#FAF8F5]/60 px-3 py-1 rounded-full">
-              * Review text lightly adapted for brand naming. Verified genuine Google Maps customer reviews.
-            </p>
-          )}
         </div>
       </div>
     </section>
