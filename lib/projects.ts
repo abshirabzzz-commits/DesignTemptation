@@ -5,6 +5,20 @@ import { getProjectBySlug } from "@/data/content";
 const DEFAULT_PROJECT_IMAGE = "/images/projects/chevron-walnut-01.jpg";
 
 /**
+ * Resolves a project image URL from Django into a browser-loadable URL.
+ * Relative `/media/...` paths served by Django are prefixed with the Django base URL,
+ * while `/images/...` static assets and absolute `https://...` URLs are preserved.
+ */
+export function resolveProjectImageUrl(url?: string | null): string {
+  const trimmed = (url || "").trim();
+  if (!trimmed) return DEFAULT_PROJECT_IMAGE;
+  if (trimmed.startsWith("/media/")) {
+    return `${getDjangoBaseUrl()}${trimmed}`;
+  }
+  return trimmed;
+}
+
+/**
  * Legacy sample/demo slugs from initial template seeding that must never
  * be rendered on public-facing pages.
  */
@@ -26,13 +40,15 @@ export function isGenuineProjectSlug(slug?: string | null): boolean {
  * Maps a Django Project API payload into the frontend Project type.
  */
 export function mapDjangoProjectToFrontend(p: any): Project {
-  const coverImage = p.cover_image || (Array.isArray(p.gallery) && p.gallery[0]) || DEFAULT_PROJECT_IMAGE;
-  const galleryImages =
+  const rawCover = p.cover_image || (Array.isArray(p.gallery) && p.gallery[0]) || DEFAULT_PROJECT_IMAGE;
+  const coverImage = resolveProjectImageUrl(rawCover);
+  const rawGallery =
     Array.isArray(p.gallery) && p.gallery.length > 0
       ? p.gallery
       : Array.isArray(p.gallery_images) && p.gallery_images.length > 0
       ? p.gallery_images.map((img: any) => img.image_url).filter(Boolean)
       : [coverImage];
+  const galleryImages = rawGallery.map((img: string) => resolveProjectImageUrl(img));
 
   return {
     id: String(p.id ?? p.slug),
@@ -74,7 +90,7 @@ export async function fetchProjectsFromBackend(params?: {
     }
     const qs = query.toString();
     const res = await fetch(`${baseUrl}/api/projects/${qs ? `?${qs}` : ""}`, {
-      next: { revalidate: 15 },
+      next: { revalidate: 15, tags: ["projects"] },
     });
 
     if (!res.ok) {
@@ -118,7 +134,7 @@ export async function fetchProjectBySlugFromBackend(slug: string): Promise<{
   try {
     const baseUrl = getDjangoBaseUrl();
     const res = await fetch(`${baseUrl}/api/projects/${encodeURIComponent(slug)}/`, {
-      next: { revalidate: 15 },
+      next: { revalidate: 15, tags: ["projects"] },
     });
 
     if (res.status === 404) {

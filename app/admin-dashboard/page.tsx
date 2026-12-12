@@ -229,11 +229,11 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#171615]">
+    <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#171615] pt-[68px] sm:pt-[72px]">
       <Header />
 
       {/* Top Administration Navigation Bar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#ECE7DF]">
+      <header className="sticky top-[68px] sm:top-[72px] z-30 bg-white/95 backdrop-blur-md border-b border-[#ECE7DF]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
@@ -300,7 +300,7 @@ export default function AdminDashboardPage() {
 
         {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm">
+          <div className="lg:hidden fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm">
             <div className="w-72 bg-white h-full shadow-2xl flex flex-col justify-between overflow-y-auto">
               <div className="p-4 border-b border-[#ECE7DF] flex justify-between items-center">
                 <span className="text-xs font-semibold uppercase tracking-wider text-[#171615]">

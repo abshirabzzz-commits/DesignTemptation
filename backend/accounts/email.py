@@ -11,9 +11,12 @@ PRODUCTION_FRONTEND_URL = "https://designtemptation.com"
 RESET_EXPIRY_MINUTES = 30
 
 
-def get_frontend_base_url() -> str:
+def get_frontend_base_url(request=None) -> str:
     """
     Returns the production frontend base URL for password reset links.
+    Checks explicit env vars first, then falls back to a trusted CORS Origin
+    on the incoming request (so Vercel preview/production domains work before
+    custom domain DNS cutover), and finally defaults to PRODUCTION_FRONTEND_URL.
     Rejects localhost/127.0.0.1 when DEBUG is False.
     """
     candidates = [
@@ -28,36 +31,41 @@ def get_frontend_base_url() -> str:
         if not settings.DEBUG and ("localhost" in trimmed or "127.0.0.1" in trimmed):
             return PRODUCTION_FRONTEND_URL
         return trimmed
+
+    if request is not None:
+        origin = request.META.get("HTTP_ORIGIN", "").strip().rstrip("/")
+        allowed_origins = {
+            o.strip().rstrip("/")
+            for o in getattr(settings, "CORS_ALLOWED_ORIGINS", [])
+            if o
+        }
+        if origin and origin in allowed_origins:
+            if settings.DEBUG or ("localhost" not in origin and "127.0.0.1" not in origin):
+                return origin
+
     return PRODUCTION_FRONTEND_URL
 
 
-def build_password_reset_url(uid: str, raw_token: str) -> str:
-    base_url = get_frontend_base_url()
+def build_password_reset_url(uid: str, raw_token: str, request=None) -> str:
+    base_url = get_frontend_base_url(request=request)
     query = urlencode({"uid": uid, "token": raw_token})
     return f"{base_url}/reset-password?{query}"
 
 
 def get_password_reset_recipient(user) -> tuple[str | None, str | None]:
     """
-    Routes password reset emails for staff/admin/superuser accounts to the
-    configured ENQUIRY_TO_EMAIL address, and customer resets to user.email.
+    Returns the registered email address of the matched user account.
+    Password reset emails are sent only to the account's registered email
+    and are never silently redirected to another inbox.
     """
-    is_admin_account = bool(getattr(user, "is_staff", False) or getattr(user, "is_superuser", False))
-    if is_admin_account:
-        enquiry_to_email = os.environ.get("ENQUIRY_TO_EMAIL", "").strip()
-        if not enquiry_to_email:
-            logger.error("Admin password reset email skipped: ENQUIRY_TO_EMAIL is not configured.")
-            return None, "MISSING_ADMIN_RESET_RECIPIENT"
-        return enquiry_to_email, None
-
-    customer_email = (getattr(user, "email", "") or "").strip()
-    if not customer_email:
-        logger.warning("Customer password reset email skipped: user email missing.")
+    recipient_email = (getattr(user, "email", "") or "").strip()
+    if not recipient_email:
+        logger.warning("Password reset email skipped: user email missing.")
         return None, "MISSING_RECIPIENT"
-    return customer_email, None
+    return recipient_email, None
 
 
-def send_password_reset_email(user, uid: str, raw_token: str, expiry_minutes: int = RESET_EXPIRY_MINUTES) -> tuple[bool, str | None]:
+def send_password_reset_email(user, uid: str, raw_token: str, expiry_minutes: int = RESET_EXPIRY_MINUTES, request=None) -> tuple[bool, str | None]:
     """
     Dispatches a branded DESIGN TEMPTATION password reset email via Resend.
     Never logs raw tokens or API credentials.
@@ -77,7 +85,7 @@ def send_password_reset_email(user, uid: str, raw_token: str, expiry_minutes: in
     if recipient_err or not recipient_email:
         return False, recipient_err or "MISSING_RECIPIENT"
 
-    reset_url = build_password_reset_url(uid, raw_token)
+    reset_url = build_password_reset_url(uid, raw_token, request=request)
     display_name = (user.first_name or user.email.split("@")[0] or "Client").strip()
     escaped_name = html.escape(display_name)
     escaped_url = html.escape(reset_url, quote=True)

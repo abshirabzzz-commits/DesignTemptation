@@ -329,6 +329,7 @@ class PasswordResetRequestView(APIView):
                     uid,
                     raw_token,
                     expiry_minutes=RESET_EXPIRY_MINUTES,
+                    request=request,
                 )
                 if not sent:
                     logger.warning("Password reset email not delivered (reason=%s).", err_code)

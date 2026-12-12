@@ -26,6 +26,7 @@ import {
   apiUpdateProject,
   apiDeleteProject,
 } from "@/lib/api";
+import { resolveProjectImageUrl } from "@/lib/projects";
 
 const CATEGORIES = [
   "Interior Design",
@@ -172,6 +173,7 @@ export function AdminProjectsTab({
     setIsSaving(false);
 
     if (res.success) {
+      fetch("/api/admin/revalidate-projects", { method: "POST" }).catch(() => {});
       onNotification(
         "success",
         editingProject
@@ -192,6 +194,7 @@ export function AdminProjectsTab({
     setIsDeleting(false);
 
     if (res.success) {
+      fetch("/api/admin/revalidate-projects", { method: "POST" }).catch(() => {});
       onNotification("success", `Project "${projectToDelete.title}" deleted.`);
       setProjectToDelete(null);
       onRefresh();
@@ -297,7 +300,7 @@ export function AdminProjectsTab({
                     <div className="relative w-14 h-10 bg-[#ECE7DF] overflow-hidden shrink-0 border border-[#ECE7DF]">
                       {proj.cover_image ? (
                         <Image
-                          src={proj.cover_image}
+                          src={resolveProjectImageUrl(proj.cover_image)}
                           alt={proj.title}
                           fill
                           unoptimized
@@ -558,7 +561,7 @@ export function AdminProjectsTab({
                   <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 pt-2">
                     {galleryImages.map((imgUrl, idx) => (
                       <div key={idx} className="relative aspect-[4/3] bg-[#ECE7DF] border border-[#ECE7DF] group overflow-hidden">
-                        <Image src={imgUrl} alt="" fill unoptimized className="object-cover" />
+                        <Image src={resolveProjectImageUrl(imgUrl)} alt="" fill unoptimized className="object-cover" />
                         <button
                           type="button"
                           onClick={() => handleRemoveGalleryImage(idx)}

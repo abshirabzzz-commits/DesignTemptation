@@ -3,9 +3,9 @@ URL configuration for interior-studio backend.
 """
 
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path, include, re_path
 from django.conf import settings
-from django.conf.urls.static import static
+from django.views.static import serve
 from core.views import health_check, upload_image
 
 urlpatterns = [
@@ -21,5 +21,7 @@ urlpatterns = [
     path('api/upload/', upload_image, name='api-upload-image'),
 ]
 
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+if not getattr(settings, 'USE_S3', False):
+    urlpatterns += [
+        re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
+    ]

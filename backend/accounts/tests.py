@@ -271,8 +271,8 @@ class AccountsAuthenticationTestCase(TestCase):
         req_res = self.client.post("/api/auth/password-reset/", {"email": "admin_dt@gmail.com"}, format="json")
         self.assertEqual(req_res.status_code, status.HTTP_200_OK)
         mock_post.assert_called_once()
-        # Admin reset email must be routed to ENQUIRY_TO_EMAIL, not admin_dt@gmail.com
-        self.assertEqual(mock_post.call_args.kwargs["json"]["to"], ["enquiriesdesigntemptation@gmail.com"])
+        # Reset email must go strictly to the registered account email, never redirected to ENQUIRY_TO_EMAIL
+        self.assertEqual(mock_post.call_args.kwargs["json"]["to"], ["admin_dt@gmail.com"])
 
         sent_html = html.unescape(mock_post.call_args.kwargs["json"]["html"])
         match = re.search(r"uid=([^&\"]+)&token=([^&\"]+)", sent_html)
@@ -302,10 +302,61 @@ class AccountsAuthenticationTestCase(TestCase):
         {
             "RESEND_API_KEY": "re_test_key",
             "ENQUIRY_FROM_EMAIL": "DESIGN TEMPTATION <noreply@designtemptation.com>",
+            "ENQUIRY_TO_EMAIL": "enquiriesdesigntemptation@gmail.com",
+        },
+    )
+    def test_admin_reset_only_sends_to_enquiries_email_if_registered(self, mock_post):
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_post.return_value = mock_resp
+
+        User.objects.create_user(
+            username="admin_dt@gmail.com",
+            email="admin_dt@gmail.com",
+            password="OldAdminPassword123!",
+            is_staff=True,
+        )
+
+        # enquiriesdesigntemptation@gmail.com is NOT registered yet -> no email sent
+        unregistered_res = self.client.post(
+            "/api/auth/password-reset/",
+            {"email": "enquiriesdesigntemptation@gmail.com"},
+            format="json",
+        )
+        self.assertEqual(unregistered_res.status_code, status.HTTP_200_OK)
+        self.assertTrue(unregistered_res.data["success"])
+        mock_post.assert_not_called()
+
+        # Once an admin account actually has enquiriesdesigntemptation@gmail.com registered, it receives the email
+        User.objects.create_user(
+            username="enquiriesdesigntemptation@gmail.com",
+            email="enquiriesdesigntemptation@gmail.com",
+            password="StudioAdminPassword123!",
+            is_staff=True,
+        )
+        registered_res = self.client.post(
+            "/api/auth/password-reset/",
+            {"email": "enquiriesdesigntemptation@gmail.com"},
+            format="json",
+        )
+        self.assertEqual(registered_res.status_code, status.HTTP_200_OK)
+        mock_post.assert_called_once()
+        self.assertEqual(mock_post.call_args.kwargs["json"]["to"], ["enquiriesdesigntemptation@gmail.com"])
+
+    @patch("accounts.email.requests.post")
+    @patch.dict(
+        os.environ,
+        {
+            "RESEND_API_KEY": "re_test_key",
+            "ENQUIRY_FROM_EMAIL": "DESIGN TEMPTATION <noreply@designtemptation.com>",
             "ENQUIRY_TO_EMAIL": "",
         },
     )
-    def test_admin_password_reset_missing_enquiry_to_email_handled_safely(self, mock_post):
+    def test_admin_reset_sends_to_own_email_without_enquiry_to_email(self, mock_post):
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_post.return_value = mock_resp
+
         superuser = User.objects.create_superuser(
             username="super_dt@gmail.com",
             email="super_dt@gmail.com",
@@ -314,7 +365,8 @@ class AccountsAuthenticationTestCase(TestCase):
         res = self.client.post("/api/auth/password-reset/", {"email": superuser.email}, format="json")
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertTrue(res.data["success"])
-        mock_post.assert_not_called()
+        mock_post.assert_called_once()
+        self.assertEqual(mock_post.call_args.kwargs["json"]["to"], ["super_dt@gmail.com"])
 
     @patch("accounts.email.requests.post")
     def test_password_reset_unknown_email_returns_generic_success(self, mock_post):
@@ -425,3 +477,37 @@ class AccountsAuthenticationTestCase(TestCase):
         res = self.client.post("/api/auth/password-reset/", {"email": "kavya@example.com"}, format="json")
         self.assertEqual(res.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
         self.assertFalse(res.data["success"])
+
+    @override_settings(
+        DEBUG=False,
+        CORS_ALLOWED_ORIGINS=[
+            "https://design-temptation.vercel.app",
+            "https://designtemptation.com",
+        ],
+    )
+    @patch.dict(os.environ, {"FRONTEND_URL": "", "NEXT_PUBLIC_SITE_URL": "", "SITE_URL": ""})
+    def test_reset_url_falls_back_to_trusted_origin_when_env_unset(self):
+        from django.test import RequestFactory
+        from accounts.email import build_password_reset_url
+
+        rf = RequestFactory()
+        req = rf.post("/api/auth/password-reset/", HTTP_ORIGIN="https://design-temptation.vercel.app")
+        url = build_password_reset_url("Mg", "tok123", request=req)
+        self.assertEqual(url, "https://design-temptation.vercel.app/reset-password?uid=Mg&token=tok123")
+
+    @override_settings(
+        DEBUG=False,
+        CORS_ALLOWED_ORIGINS=[
+            "https://design-temptation.vercel.app",
+            "https://designtemptation.com",
+        ],
+    )
+    @patch.dict(os.environ, {"FRONTEND_URL": "", "NEXT_PUBLIC_SITE_URL": "", "SITE_URL": ""})
+    def test_reset_url_ignores_untrusted_origin_when_env_unset(self):
+        from django.test import RequestFactory
+        from accounts.email import build_password_reset_url
+
+        rf = RequestFactory()
+        req = rf.post("/api/auth/password-reset/", HTTP_ORIGIN="https://evil.example.com")
+        url = build_password_reset_url("Mg", "tok123", request=req)
+        self.assertEqual(url, "https://designtemptation.com/reset-password?uid=Mg&token=tok123")

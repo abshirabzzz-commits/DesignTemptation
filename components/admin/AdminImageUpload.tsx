@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import { Upload, X, Loader2, Link as LinkIcon, Check } from "lucide-react";
 import { apiUploadImage } from "@/lib/api";
+import { resolveProjectImageUrl } from "@/lib/projects";
 
 interface AdminImageUploadProps {
   value: string;
@@ -23,6 +24,11 @@ export function AdminImageUpload({
   const [mode, setMode] = useState<"upload" | "url">("upload");
   const [urlInput, setUrlInput] = useState(value || "");
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setUrlInput(value || "");
+    setError(null);
+  }, [value]);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -128,7 +134,7 @@ export function AdminImageUpload({
         <div className="flex items-center gap-3 p-2 bg-white border border-[#ECE7DF]">
           <div className="relative w-12 h-12 bg-[#ECE7DF] shrink-0 overflow-hidden">
             <Image
-              src={value}
+              src={resolveProjectImageUrl(value)}
               alt=""
               fill
               unoptimized

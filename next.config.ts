@@ -36,6 +36,11 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "designtemptation.onrender.com",
       },
+      // Cloudinary Persistent Media CDN
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
+      },
       // Verified Production Domains
       {
         protocol: "https",
