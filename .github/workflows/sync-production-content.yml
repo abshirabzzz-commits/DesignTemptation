@@ -1,0 +1,69 @@
+name: Sync Production Content (Manual Confirmation Required)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type SYNC_PRODUCTION_CONTENT to confirm syncing genuine Projects and Reviews to production"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  sync-content:
+    name: Sync Production Projects & Reviews
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Verify manual confirmation input
+        env:
+          CONFIRM_INPUT: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM_INPUT" != "SYNC_PRODUCTION_CONTENT" ]; then
+            echo "::error::Confirmation failed. You must type exactly SYNC_PRODUCTION_CONTENT to run this workflow."
+            exit 1
+          fi
+          echo "Manual confirmation verified."
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: "backend/requirements.txt"
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+
+      - name: Verify DATABASE_URL secret is configured
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::DATABASE_URL GitHub Actions secret is missing or empty."
+            exit 1
+          fi
+          echo "DATABASE_URL secret detected (value masked)."
+
+      - name: Run Django sync_production_content
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DJANGO_DEBUG: "False"
+          DJANGO_ALLOWED_HOSTS: "localhost"
+        run: |
+          EPHEMERAL_KEY=$(python -c "import secrets; print(secrets.token_urlsafe(48))")
+          echo "::add-mask::$EPHEMERAL_KEY"
+          export DJANGO_SECRET_KEY="$EPHEMERAL_KEY"
+          echo "=== Running sync_production_content (Production DB) ==="
+          python manage.py sync_production_content
+          STATUS=$?
+          echo "=== sync_production_content exited with status $STATUS ==="
+          exit $STATUS
