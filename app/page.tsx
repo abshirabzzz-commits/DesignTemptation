@@ -14,11 +14,34 @@ import { MovingReviews } from "@/components/MovingReviews";
 import { Footer } from "@/components/Footer";
 
 export const metadata: Metadata = {
-  title: "DESIGN TEMPTATION | Interiors & Architecture",
+  title: {
+    absolute: "DESIGN TEMPTATION | Interior Designers in Bengaluru",
+  },
   description:
-    "Interior design and architecture studio in Bengaluru shaping thoughtful residential and commercial spaces through light, materiality, and turnkey execution.",
+    "Luxury residential and commercial interior design, architecture, and turnkey execution in Bengaluru by DESIGN TEMPTATION. Book a studio consultation.",
   alternates: {
     canonical: "/",
+  },
+  openGraph: {
+    title: "DESIGN TEMPTATION | Interior Designers in Bengaluru",
+    description:
+      "Luxury residential and commercial interior design, architecture, and turnkey execution in Bengaluru by DESIGN TEMPTATION. Book a studio consultation.",
+    url: "/",
+    images: [
+      {
+        url: "/images/hero/hero-cinematic.jpg",
+        width: 1920,
+        height: 1080,
+        alt: "DESIGN TEMPTATION — Interior Designers in Bengaluru",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "DESIGN TEMPTATION | Interior Designers in Bengaluru",
+    description:
+      "Luxury residential and commercial interior design, architecture, and turnkey execution in Bengaluru by DESIGN TEMPTATION. Book a studio consultation.",
+    images: ["/images/hero/hero-cinematic.jpg"],
   },
 };
 

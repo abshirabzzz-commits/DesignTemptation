@@ -21,42 +21,36 @@ const inter = Inter({
   display: "swap",
 });
 
-import { SITE_URL } from "@/lib/site";
+import { SITE_URL, SITE_NAME, DEFAULT_TITLE, DEFAULT_DESCRIPTION } from "@/lib/site";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "DESIGN TEMPTATION | Interiors & Architecture",
-    template: "%s | DESIGN TEMPTATION",
+    default: DEFAULT_TITLE,
+    template: `%s | ${SITE_NAME}`,
   },
-  description:
-    "DESIGN TEMPTATION is an interior design and architecture studio in Bengaluru shaping thoughtful residential and commercial spaces through light, materiality, and turnkey execution.",
-  alternates: {
-    canonical: "/",
-  },
+  description: DEFAULT_DESCRIPTION,
   openGraph: {
-    title: "DESIGN TEMPTATION | Interiors & Architecture",
-    description:
-      "Interior design and architecture studio in Bengaluru shaping thoughtful residential and commercial spaces through light, materiality, and turnkey execution.",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
     type: "website",
-    siteName: "DESIGN TEMPTATION",
+    siteName: SITE_NAME,
     locale: "en_IN",
     url: SITE_URL,
     images: [
       {
-        url: "/images/hero/hero-main.jpg",
+        url: "/images/hero/hero-cinematic.jpg",
         width: 1920,
         height: 1080,
-        alt: "DESIGN TEMPTATION — Interiors & Architecture",
+        alt: "DESIGN TEMPTATION — Interior Designers & Architects in Bengaluru",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "DESIGN TEMPTATION | Interiors & Architecture",
-    description:
-      "Interior design and architecture studio in Bengaluru shaping thoughtful residential and commercial spaces through light, materiality, and turnkey execution.",
-    images: ["/images/hero/hero-main.jpg"],
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: ["/images/hero/hero-cinematic.jpg"],
   },
   icons: {
     icon: [
@@ -74,7 +68,11 @@ import { AuthModal } from "@/components/AuthModal";
 import { DesignGuideProvider } from "@/components/DesignGuideProvider";
 import { SiteSettingsProvider } from "@/components/SiteSettingsProvider";
 import { WhatsAppFloatingButton } from "@/components/WhatsAppFloatingButton";
-import { fetchSiteSettings } from "@/lib/site-settings";
+import {
+  fetchSiteSettings,
+  resolveOfficialPhone,
+  resolveOfficialInstagramUrl,
+} from "@/lib/site-settings";
 
 export default async function RootLayout({
   children,
@@ -82,28 +80,50 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const siteSettings = await fetchSiteSettings();
+  const officialPhone = resolveOfficialPhone(siteSettings.phone);
+  const officialInstagram = resolveOfficialInstagramUrl(siteSettings.instagram_url);
 
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "ProfessionalService",
-    "name": siteSettings.studio_name,
-    "alternateName": `${siteSettings.studio_name} — ${siteSettings.tagline}`,
-    "description":
-      "DESIGN TEMPTATION is an interior design and architecture studio in Bengaluru shaping thoughtful residential and commercial spaces through light, materiality, and turnkey execution.",
-    "url": SITE_URL,
-    "logo": `${SITE_URL}/images/brand/design-temptation-logo.png`,
-    "image": `${SITE_URL}/images/hero/hero-main.jpg`,
-    "email": siteSettings.email,
-    "telephone": siteSettings.phone,
-    "address": {
-      "@type": "PostalAddress",
-      "streetAddress": siteSettings.address_line1,
-      "addressLocality": siteSettings.city,
-      "addressRegion": siteSettings.state,
-      "postalCode": siteSettings.postal_code,
-      "addressCountry": siteSettings.country
-    },
-    "hasMap": siteSettings.maps_url
+    "@graph": [
+      {
+        "@type": "ProfessionalService",
+        "@id": `${SITE_URL}/#organization`,
+        name: siteSettings.studio_name,
+        alternateName: `${siteSettings.studio_name} — ${siteSettings.tagline}`,
+        description: DEFAULT_DESCRIPTION,
+        url: SITE_URL,
+        logo: `${SITE_URL}/images/brand/design-temptation-logo.png`,
+        image: `${SITE_URL}/images/hero/hero-cinematic.jpg`,
+        email: siteSettings.email,
+        telephone: officialPhone,
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: siteSettings.address_line1,
+          addressLocality: siteSettings.city,
+          addressRegion: siteSettings.state,
+          postalCode: siteSettings.postal_code,
+          addressCountry: siteSettings.country,
+        },
+        areaServed: [
+          { "@type": "City", name: "Bengaluru" },
+          { "@type": "State", name: "Karnataka" },
+          { "@type": "Country", name: "India" },
+        ],
+        sameAs: [officialInstagram],
+        hasMap: siteSettings.maps_url,
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${SITE_URL}/#website`,
+        url: SITE_URL,
+        name: siteSettings.studio_name,
+        alternateName: siteSettings.tagline,
+        publisher: {
+          "@id": `${SITE_URL}/#organization`,
+        },
+      },
+    ],
   };
 
   return (

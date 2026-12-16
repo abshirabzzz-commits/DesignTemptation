@@ -8,18 +8,19 @@ import { Footer } from "@/components/Footer";
 import { FinalCTA } from "@/components/FinalCTA";
 import { Reveal, RevealImage } from "@/components/ScrollReveal";
 import { BRAND, PHILOSOPHY_POINTS, PROCESS_STEPS } from "@/data/content";
+import { buildBreadcrumbSchema } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "About the Studio",
+  title: "About Our Interior & Architecture Studio in Bengaluru",
   description:
-    "Discover DESIGN TEMPTATION, an architectural and interior design atelier in Bengaluru crafting enduring residential and commercial spaces through light, materiality, and spatial clarity.",
+    "Discover DESIGN TEMPTATION, a Bengaluru interior design and architecture studio delivering residential serenity, bespoke joinery, and turnkey execution.",
   alternates: {
     canonical: "/about",
   },
   openGraph: {
-    title: "About the Studio | DESIGN TEMPTATION",
+    title: "About Our Interior & Architecture Studio in Bengaluru | DESIGN TEMPTATION",
     description:
-      "A design practice dedicated to residential serenity, architectural discipline, and tactile honesty. Located in Bengaluru, Karnataka, India.",
+      "A Bengaluru interior design and architecture practice dedicated to residential serenity, architectural discipline, and tactile honesty.",
     url: "/about",
     images: [
       {
@@ -32,9 +33,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "About the Studio | DESIGN TEMPTATION",
+    title: "About Our Interior & Architecture Studio in Bengaluru | DESIGN TEMPTATION",
     description:
-      "A design practice dedicated to residential serenity, architectural discipline, and tactile honesty. Located in Bengaluru, Karnataka, India.",
+      "A Bengaluru interior design and architecture practice dedicated to residential serenity, architectural discipline, and tactile honesty.",
     images: ["/images/studio/studio-atelier.jpg"],
   },
 };
@@ -47,8 +48,17 @@ const STUDIO_STATS = [
 ];
 
 export default function AboutPage() {
+  const breadcrumbSchema = buildBreadcrumbSchema([
+    { name: "Home", path: "/" },
+    { name: "About", path: "/about" },
+  ]);
+
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#171615]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
       <Header />
 
       <main className="flex-1 pt-[68px] sm:pt-[72px]">

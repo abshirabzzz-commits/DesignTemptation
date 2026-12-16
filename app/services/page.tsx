@@ -8,21 +8,22 @@ import { Footer } from "@/components/Footer";
 import { Reveal, RevealImage } from "@/components/ScrollReveal";
 import { SERVICES } from "@/data/content";
 import { getDjangoBaseUrl } from "@/lib/api";
+import { buildBreadcrumbSchema, SITE_URL } from "@/lib/site";
 import { ServiceItem } from "@/types";
 
 export const revalidate = 30;
 
 export const metadata: Metadata = {
-  title: "Services",
+  title: "Interior Design, Architecture & Turnkey Services in Bengaluru",
   description:
-    "Comprehensive interior design, architecture, and turnkey execution services tailored for private residences, villas, and commercial commissions in Bengaluru.",
+    "Explore residential interior design, commercial environments, architecture, and turnkey execution services in Bengaluru by DESIGN TEMPTATION.",
   alternates: {
     canonical: "/services",
   },
   openGraph: {
-    title: "Services | DESIGN TEMPTATION",
+    title: "Interior Design, Architecture & Turnkey Services in Bengaluru | DESIGN TEMPTATION",
     description:
-      "Comprehensive interior design, architecture, and turnkey execution services tailored for private residences, villas, and commercial commissions in Bengaluru.",
+      "Explore residential interior design, commercial environments, architecture, and turnkey execution services in Bengaluru by DESIGN TEMPTATION.",
     url: "/services",
     images: [
       {
@@ -35,9 +36,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Services | DESIGN TEMPTATION",
+    title: "Interior Design, Architecture & Turnkey Services in Bengaluru | DESIGN TEMPTATION",
     description:
-      "Comprehensive interior design, architecture, and turnkey execution services tailored for private residences, villas, and commercial commissions in Bengaluru.",
+      "Explore residential interior design, commercial environments, architecture, and turnkey execution services in Bengaluru by DESIGN TEMPTATION.",
     images: ["/images/services/service-residential.jpg"],
   },
 };
@@ -70,8 +71,43 @@ async function getLiveServices(): Promise<ServiceItem[]> {
 export default async function ServicesPage() {
   const services = await getLiveServices();
 
+  const breadcrumbSchema = buildBreadcrumbSchema([
+    { name: "Home", path: "/" },
+    { name: "Services", path: "/services" },
+  ]);
+
+  const servicesSchema = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "DESIGN TEMPTATION Interior Design & Architecture Services",
+    itemListElement: services.map((service, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      item: {
+        "@type": "Service",
+        name: service.title,
+        description: service.description || service.subtitle,
+        serviceType: service.title,
+        provider: {
+          "@type": "Organization",
+          name: "DESIGN TEMPTATION",
+          url: SITE_URL,
+        },
+        areaServed: {
+          "@type": "City",
+          name: "Bengaluru",
+        },
+        url: `${SITE_URL}/services#${service.slug}`,
+      },
+    })),
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#171615]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify([breadcrumbSchema, servicesSchema]) }}
+      />
       <Header />
 
       <main className="flex-1 pt-[68px] sm:pt-[72px] overflow-x-clip">

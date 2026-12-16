@@ -1,30 +1,51 @@
 /**
  * Site configuration and canonical URL helpers for DESIGN TEMPTATION.
- * Base site URL is configurable via environment variables for staging/production deployments.
  */
 
+export const PRODUCTION_SITE_URL = "https://www.designtemptation.com";
+
 export const SITE_URL: string = (() => {
-  if (process.env.NEXT_PUBLIC_SITE_URL) {
-    return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
+  if (process.env.NODE_ENV === "development") {
+    return configured || "http://localhost:3000";
   }
-  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
-    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL.replace(/\/$/, "")}`;
+  // In production, never let Vercel preview/default *.vercel.app URLs override the custom domain.
+  if (configured && !configured.includes(".vercel.app")) {
+    return configured;
   }
-  if (process.env.VERCEL_URL) {
-    return `https://${process.env.VERCEL_URL.replace(/\/$/, "")}`;
-  }
-  // Safe production fallback if environment variable is unset
-  return "https://designtemptation.com";
+  return PRODUCTION_SITE_URL;
 })();
 
 export const SITE_NAME = "DESIGN TEMPTATION";
 export const SITE_TAGLINE = "INTERIORS & ARCHITECTURE";
-export const DEFAULT_TITLE = "DESIGN TEMPTATION | Interiors & Architecture";
+export const DEFAULT_TITLE = "DESIGN TEMPTATION | Interior Designers in Bengaluru";
 export const DEFAULT_DESCRIPTION =
-  "DESIGN TEMPTATION is an interior design and architecture studio based in Bengaluru, specializing in thoughtful residential spaces, commercial environments, and turnkey execution.";
+  "Luxury residential and commercial interior design, architecture, and turnkey execution in Bengaluru by DESIGN TEMPTATION. Book a studio consultation.";
 
 export function getCanonicalUrl(path: string = ""): string {
   if (!path || path === "/") return SITE_URL;
   const normalized = path.startsWith("/") ? path : `/${path}`;
   return `${SITE_URL}${normalized}`;
+}
+
+export function getAbsoluteUrl(urlOrPath: string): string {
+  const trimmed = (urlOrPath || "").trim();
+  if (!trimmed) return SITE_URL;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return getCanonicalUrl(trimmed);
+}
+
+export function buildBreadcrumbSchema(
+  items: ReadonlyArray<{ name: string; path: string }>
+) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: item.name,
+      item: getCanonicalUrl(item.path),
+    })),
+  };
 }

@@ -7,21 +7,22 @@ import { Footer } from "@/components/Footer";
 import { PROJECTS } from "@/data/content";
 import { ProjectsGallery } from "@/components/ProjectsGallery";
 import { fetchProjectsFromBackend } from "@/lib/projects";
+import { buildBreadcrumbSchema } from "@/lib/site";
 import { Project } from "@/types";
 
 export const revalidate = 30;
 
 export const metadata: Metadata = {
-  title: "Our Projects",
+  title: "Interior Design & Architecture Portfolio in Bengaluru",
   description:
-    "A selection of spaces shaped through thoughtful design, material, light and functionality. Explore residential, architectural, and turnkey commissions by DESIGN TEMPTATION.",
+    "Explore completed residential apartments, villas, and bespoke interiors in Bengaluru by DESIGN TEMPTATION, crafted with walnut joinery and natural light.",
   alternates: {
     canonical: "/projects",
   },
   openGraph: {
-    title: "Our Projects | DESIGN TEMPTATION",
+    title: "Interior Design & Architecture Portfolio in Bengaluru | DESIGN TEMPTATION",
     description:
-      "A selection of spaces shaped through thoughtful design, material, light and functionality.",
+      "Explore completed residential apartments, villas, and bespoke interiors in Bengaluru by DESIGN TEMPTATION.",
     url: "/projects",
     images: [
       {
@@ -34,9 +35,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Our Projects | DESIGN TEMPTATION",
+    title: "Interior Design & Architecture Portfolio in Bengaluru | DESIGN TEMPTATION",
     description:
-      "A selection of spaces shaped through thoughtful design, material, light and functionality.",
+      "Explore completed residential apartments, villas, and bespoke interiors in Bengaluru by DESIGN TEMPTATION.",
     images: ["/images/projects/chevron-walnut-06.jpg"],
   },
 };
@@ -51,9 +52,17 @@ async function getLiveProjects(): Promise<Project[]> {
 
 export default async function ProjectsPage() {
   const liveProjects = await getLiveProjects();
+  const breadcrumbSchema = buildBreadcrumbSchema([
+    { name: "Home", path: "/" },
+    { name: "Projects", path: "/projects" },
+  ]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#171615]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
       <Header />
 
       <main className="flex-1 pt-28 sm:pt-32 pb-24">

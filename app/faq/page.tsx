@@ -5,23 +5,24 @@ import { FAQS } from "@/data/faqs";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { FAQClient } from "./FAQClient";
+import { buildBreadcrumbSchema } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Frequently Asked Questions",
+  title: "Interior Design & Turnkey Execution FAQs",
   description:
-    "Find answers to common questions about DESIGN TEMPTATION's interior design, architecture, turnkey execution, process, and project pricing.",
+    "Answers to common questions on DESIGN TEMPTATION's interior design process, turnkey execution timelines, project pricing, and Bengaluru studio consultations.",
   alternates: {
     canonical: "/faq",
   },
   openGraph: {
-    title: "Frequently Asked Questions | DESIGN TEMPTATION",
+    title: "Interior Design & Turnkey Execution FAQs | DESIGN TEMPTATION",
     description:
-      "Find answers to common questions about DESIGN TEMPTATION's interior design, architecture, turnkey execution, process, and project pricing.",
+      "Answers to common questions on DESIGN TEMPTATION's interior design process, turnkey execution timelines, project pricing, and Bengaluru studio consultations.",
     type: "website",
     url: "/faq",
     images: [
       {
-        url: "/images/hero/hero-main.jpg",
+        url: "/images/hero/hero-cinematic.jpg",
         width: 1920,
         height: 1080,
         alt: "DESIGN TEMPTATION Frequently Asked Questions",
@@ -30,10 +31,10 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Frequently Asked Questions | DESIGN TEMPTATION",
+    title: "Interior Design & Turnkey Execution FAQs | DESIGN TEMPTATION",
     description:
-      "Find answers to common questions about DESIGN TEMPTATION's interior design, architecture, turnkey execution, process, and project pricing.",
-    images: ["/images/hero/hero-main.jpg"],
+      "Answers to common questions on DESIGN TEMPTATION's interior design process, turnkey execution timelines, project pricing, and Bengaluru studio consultations.",
+    images: ["/images/hero/hero-cinematic.jpg"],
   },
 };
 
@@ -51,12 +52,17 @@ export default function FAQPage() {
     })),
   };
 
+  const breadcrumbSchema = buildBreadcrumbSchema([
+    { name: "Home", path: "/" },
+    { name: "FAQ", path: "/faq" },
+  ]);
+
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#171615]">
       {/* FAQ Structured Data */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify([faqSchema, breadcrumbSchema]) }}
       />
 
       <Header />

@@ -8,9 +8,12 @@ import { PROJECTS, getProjectBySlug } from "@/data/content";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 
-import { fetchProjectBySlugFromBackend } from "@/lib/projects";
+import {
+  fetchProjectBySlugFromBackend,
+  fetchProjectsFromBackend,
+} from "@/lib/projects";
 import { Project } from "@/types";
-import { SITE_URL } from "@/lib/site";
+import { buildBreadcrumbSchema, getAbsoluteUrl, SITE_URL } from "@/lib/site";
 
 export const dynamicParams = true;
 export const revalidate = 30;
@@ -51,10 +54,10 @@ export async function generateMetadata({
     project.description ||
     `${project.title} — Architectural and interior design commission in ${project.location} by DESIGN TEMPTATION.`;
 
-  const coverImg = project.coverImage || project.image;
+  const coverImg = getAbsoluteUrl(project.coverImage || project.image);
 
   return {
-    title: project.title,
+    title: project.location ? `${project.title} — ${project.location}` : project.title,
     description: metaDescription,
     openGraph: {
       title: `${project.title} | DESIGN TEMPTATION`,
@@ -94,8 +97,10 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
     ? project.galleryImages
     : [coverImg];
 
-  // Discover other related projects (excluding current)
-  const otherProjects = PROJECTS.filter((p) => p.slug !== project.slug).slice(0, 3);
+  // Discover other related projects (prefer live backend, fallback to static catalog)
+  const liveListRes = await fetchProjectsFromBackend();
+  const allProjects = liveListRes.ok && liveListRes.data.length > 0 ? liveListRes.data : PROJECTS;
+  const otherProjects = allProjects.filter((p) => p.slug !== project.slug).slice(0, 3);
 
   const projectSchema = {
     "@context": "https://schema.org",
@@ -103,7 +108,8 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
     name: project.title,
     headline: project.title,
     description: project.shortDescription || project.description,
-    image: `${SITE_URL}${coverImg}`,
+    url: `${SITE_URL}/projects/${project.slug}`,
+    image: getAbsoluteUrl(coverImg),
     genre: project.category,
     locationCreated: {
       "@type": "Place",
@@ -116,11 +122,17 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
     },
   };
 
+  const breadcrumbSchema = buildBreadcrumbSchema([
+    { name: "Home", path: "/" },
+    { name: "Projects", path: "/projects" },
+    { name: project.title, path: `/projects/${project.slug}` },
+  ]);
+
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#171615]">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(projectSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify([projectSchema, breadcrumbSchema]) }}
       />
       <Header />
 

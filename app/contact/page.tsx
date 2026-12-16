@@ -11,18 +11,19 @@ import {
   buildWhatsAppUrl,
   resolveOfficialPhone,
 } from "@/lib/site-settings";
+import { buildBreadcrumbSchema } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Contact Atelier",
+  title: "Contact Our Bengaluru Interior Design Studio",
   description:
-    "Contact DESIGN TEMPTATION atelier in Bengaluru for residential, commercial, and architectural commissions. Located at 101, Halasahalli Rd, Kavery Nagar, Bengaluru.",
+    "Book a consultation with DESIGN TEMPTATION at 101, Halasahalli Rd, Kavery Nagar, Bengaluru, or call +91 8951022421 for residential and commercial projects.",
   alternates: {
     canonical: "/contact",
   },
   openGraph: {
-    title: "Contact Atelier | DESIGN TEMPTATION",
+    title: "Contact Our Bengaluru Interior Design Studio | DESIGN TEMPTATION",
     description:
-      "Commence a project dialogue for residential and commercial commissions. Atelier located in Bengaluru, Karnataka, India.",
+      "Book a consultation with DESIGN TEMPTATION in Bengaluru for residential, commercial, and architectural commissions.",
     url: "/contact",
     images: [
       {
@@ -35,9 +36,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Contact Atelier | DESIGN TEMPTATION",
+    title: "Contact Our Bengaluru Interior Design Studio | DESIGN TEMPTATION",
     description:
-      "Commence a project dialogue for residential and commercial commissions. Atelier located in Bengaluru, Karnataka, India.",
+      "Book a consultation with DESIGN TEMPTATION in Bengaluru for residential, commercial, and architectural commissions.",
     images: ["/images/studio/studio-atelier.jpg"],
   },
 };
@@ -50,8 +51,17 @@ export default async function ContactPage() {
   const emailAddress = settings.email || BRAND.email;
   const mapsHref = settings.maps_url || BRAND.googleMapsUrl;
 
+  const breadcrumbSchema = buildBreadcrumbSchema([
+    { name: "Home", path: "/" },
+    { name: "Contact", path: "/contact" },
+  ]);
+
   return (
     <div className="min-h-screen flex flex-col bg-[#1A110A] text-[#FAF8F5] overflow-x-clip">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
       <Header />
 
       <main className="relative flex-1 pt-24 sm:pt-28 lg:pt-32 pb-16 sm:pb-20 overflow-hidden">
