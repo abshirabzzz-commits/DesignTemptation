@@ -61,6 +61,9 @@ export const metadata: Metadata = {
       { url: "/images/brand/design-temptation-logo.png" },
     ],
   },
+  verification: {
+    google: "VcOxg_TD-vji3nbL2pMGfSfxVlwU1Y93wte18l95HjY",
+  },
 };
 
 import { AuthProvider } from "@/components/AuthProvider";
